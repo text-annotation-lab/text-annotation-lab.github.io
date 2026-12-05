@@ -13,14 +13,17 @@ export function batchUnavailable(provider:Provider):string{return provider==='op
 export const PROVIDERS = {
  openrouter: {label:'OpenRouter',models:['openai/gpt-6-luna','anthropic/claude-haiku-5.5','google/gemini-3.1-flash-lite','openai/gpt-6.2-sol','anthropic/claude-sonnet-5.5','google/gemini-4-hydrogen','openai/gpt-6.2-astra','anthropic/claude-fable-5.2','google/gemini-4-carbon'],efforts:['low','medium','high'],keyUrl:'https://openrouter.ai/settings/keys'},
  openai: {label:'OpenAI (ChatGPT)',models:['gpt-6-luna','gpt-5.6-luna','gpt-6.1-terra','gpt-6.2-sol','gpt-6.1-sol','gpt-6-sol','gpt-5.6-terra','gpt-5.6-sol','gpt-6.2-astra','gpt-6-astra'],efforts:['low','medium','high'],keyUrl:'https://platform.openai.com/api-keys'},
- gemini: {label:'Google (Gemini)',models:['gemini-2.5-flash-lite','gemini-3.1-flash-lite','gemini-3.5-flash-lite','gemini-3.8-flash','gemini-3.6-flash','gemini-4-hydrogen','gemini-4-argon','gemini-4-carbon','gemini-3.1-pro-preview','gemini-4-neon'],efforts:['minimal','low','medium','high'],keyUrl:'https://aistudio.google.com/api-keys'},
+ gemini: {label:'Google (Gemini)',models:['gemini-2.5-flash-lite','gemini-3.1-flash-lite','gemini-3.5-flash-lite','gemini-3.8-flash','gemini-3.6-flash','gemini-4-hydrogen','gemini-4-carbon','gemini-3.1-pro-preview','gemini-4-neon'],efforts:['minimal','low','medium','high'],keyUrl:'https://aistudio.google.com/api-keys'},
  anthropic: {label:'Anthropic (Claude)',models:['claude-haiku-5-5','claude-haiku-4-5-20251001','claude-sonnet-5-5','claude-opus-5-5','claude-fable-5-2'],efforts:['low','medium','high','xhigh','max'],keyUrl:'https://platform.claude.com/settings/keys'}
 };
 // Defaults are independent of price order: Gemini 2.5 access is restricted.
 export function defaultModel(provider:Provider):string {return provider==='openrouter'?'openai/gpt-6-luna':provider==='gemini'?'gemini-3.1-flash-lite':provider==='anthropic'?'claude-haiku-5-5':'gpt-6-luna';}
-// A saved model is kept when the Lab lists it. other: the study says the model was chosen in research mode
-// from outside the Lab's lists; it is then kept when it has the form of a model ID.
-export function selectedModel(provider:Provider,saved:unknown,other=false):string {return typeof saved==='string'&&(PROVIDERS[provider].models.includes(saved)||other&&validModelId(provider,saved))?saved:defaultModel(provider);}
+const ARGON_MODEL='gemini-4-argon';
+export const retiredArgon=(provider:Provider,model:unknown)=>provider==='gemini'&&model===ARGON_MODEL;
+export const ARGON_RETIRED_NOTICE='Gemini 4 Argon is no longer offered for new runs. Choose Gemini 4 Carbon or another model. Existing results keep their original model.';
+// Retain the saved Argon setting so opening a study does not silently select a different model.
+// Other unlisted models are kept when a study explicitly records a custom ID.
+export function selectedModel(provider:Provider,saved:unknown,other=false):string {return typeof saved==='string'&&(PROVIDERS[provider].models.includes(saved)||retiredArgon(provider,saved)||other&&validModelId(provider,saved))?saved:defaultModel(provider);}
 // A model on the account behind a key, as the provider lists it (research mode, app/api/models/route.ts).
 // efforts: the reasoning levels the provider says the model takes, where it says so.
 export type AccountModel={id:string;name?:string;efforts?:string[]};
@@ -46,19 +49,21 @@ function otherReasoningOptions(provider:Provider,model:string):string[]{
 }
 export function availableProvider(value:unknown):Provider {return value==='openrouter'?'openrouter':value==='anthropic'?'anthropic':GEMINI_ENABLED && value==='gemini'?'gemini':'openai';}
 export function reasoningOptions(provider:Provider,model:string):string[]{
+ if(retiredArgon(provider,model))return ['low','medium','high'];
  if(!isListedModel(provider,model))return otherReasoningOptions(provider,model);
  if(provider==='openrouter'&&model==='google/gemini-3.1-flash-lite')return ['minimal','low','medium','high'];
  if(provider==='gemini'){
   if(model==='gemini-2.5-pro')return ['dynamic','1024','4096','8192'];
   if(model.startsWith('gemini-2.5-'))return ['off','dynamic','1024','4096','8192'];
   if(model==='gemini-4-hydrogen'||model==='gemini-4-neon')return ['low','medium','high','xhigh'];
-  if(model==='gemini-4-argon'||model==='gemini-4-carbon'||model==='gemini-3.8-flash'||model==='gemini-3.1-pro-preview')return ['low','medium','high'];
+  if(model==='gemini-4-carbon'||model==='gemini-3.8-flash'||model==='gemini-3.1-pro-preview')return ['low','medium','high'];
  }
  if(provider==='openai'&&(model==='gpt-6-sol'||model==='gpt-6-luna'||model==='gpt-6.1-terra'||model.startsWith('gpt-5.6-')))return ['none','low','medium','high','xhigh','max'];
  if(provider==='openai'&&(model==='gpt-6-astra'||model==='gpt-6.1-sol'||model==='gpt-6.2-sol'||model==='gpt-6.2-astra'))return ['low','medium','high','xhigh','max'];
  return provider==='anthropic'&&model.startsWith('claude-haiku-4-5')?['off','1024','4096','8192']:PROVIDERS[provider].efforts;
 }
 export function defaultEffort(provider:Provider,model:string):string{
+ if(retiredArgon(provider,model))return 'medium';
  if(!isListedModel(provider,model)){
   if(provider==='anthropic')return budgetedClaude(model)?'off':'high';
   if(provider==='openai')return plainOpenAI(model)?'default':'medium';
@@ -101,11 +106,11 @@ export function modelLabel(model:string):string{
  return labels[model]||model;
 }
 // Research mode names a model outside the Lab's lists by its ID, as the provider knows it.
-export const modelName=(model:string)=>Object.values(PROVIDERS).some(provider=>provider.models.includes(model))?modelLabel(model):model;
+export const modelName=(model:string)=>model===ARGON_MODEL||Object.values(PROVIDERS).some(provider=>provider.models.includes(model))?modelLabel(model):model;
 export function geminiModelHint(model:string):string{
- if(model==='gemini-4-carbon')return 'Google’s strongest reasoning model, for the most demanding analysis. It thinks longer than Argon, so it uses more tokens. Paid API access only; complex requests can take several minutes.';
+ if(model==='gemini-4-carbon')return 'Google’s strongest reasoning model, for the most demanding analysis. It can use more thinking tokens on complex requests. Paid API access only; complex requests can take several minutes.';
  if(model==='gemini-4-neon')return 'A newer Gemini 4 model between Hydrogen and Carbon, for complex annotation that needs more than Hydrogen gives. Paid API access only; it costs more per token than Hydrogen.';
- if(model==='gemini-4-argon')return 'An efficient Gemini 4 reasoning model for demanding analysis, with lower token use than Carbon. Paid API access only; complex requests can take several minutes.';
+ if(model===ARGON_MODEL)return ARGON_RETIRED_NOTICE;
  if(model==='gemini-4-hydrogen')return 'Google’s current recommended everyday model, fast and efficient, with a free API tier. Try it when annotations need more interpretation than Flash-Lite gives.';
  if(model==='gemini-3.6-flash')return 'A previous-generation Flash model, retained for production use and comparisons.';
  if(model==='gemini-3.5-flash-lite')return 'A current, economical starting point for small annotation trials.';

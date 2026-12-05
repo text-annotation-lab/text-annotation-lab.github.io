@@ -23,6 +23,11 @@ const read=file=>fs.readFileSync(path.join(root,file),'utf8');
  assert.equal(providers.selectedModel('openai','claude-opus-5-5',true),'gpt-6-luna','Not another provider’s model');
  assert.equal(providers.selectedModel('gemini','gemini-2.5-flash'),providers.defaultModel('gemini'),'A model the Lab no longer lists still gives way');
  assert.equal(providers.selectedModel('anthropic','claude-opus-5-5',true),'claude-opus-5-5');
+ assert(!providers.isListedModel('gemini','gemini-4-argon'));
+ assert(providers.isListedModel('gemini','gemini-4-carbon'));
+ assert.equal(providers.selectedModel('gemini','gemini-4-argon'),'gemini-4-argon','Opening a saved study never substitutes a model for Argon');
+ assert.equal(providers.modelName('gemini-4-argon'),'Gemini 4 Argon','Historical results keep their label');
+ assert.deepEqual(providers.reasoningOptions('gemini','gemini-4-argon'),['low','medium','high']);
 
  // --- Families ------------------------------------------------------------------------------------
  for(const id of ['claude-haiku-4-5-20251001','claude-haiku-4-5','claude-sonnet-4-5-20250929','claude-opus-4-1-20250805','claude-sonnet-4-20250514','claude-opus-4-5','claude-3-7-sonnet-20250219','claude-3-5-haiku-latest','claude-3-haiku-20240307'])assert(rs.budgetedClaude(id),id);
@@ -139,6 +144,8 @@ const read=file=>fs.readFileSync(path.join(root,file),'utf8');
   assert.equal(response.status,400,provider+' '+model+' '+effort);assert.equal((await response.json()).error,'Unsupported model or reasoning setting.');assert.equal(calls.length,0);
  }
  assert.equal(safety.setupErrors('openai','sk-test','P','gpt-5.5','default').model,'');
+ assert.match(safety.setupErrors('gemini','AIzaTest0123456789','P','gemini-4-argon','medium').model,/Choose Gemini 4 Carbon/);
+ assert.equal(safety.setupErrors('gemini','AIzaTest0123456789','P','gemini-4-carbon','medium').model,'');
  assert.equal(safety.setupErrors('openai','sk-test','P','','default').model,'Choose an available model.');
  assert.equal(safety.setupErrors('anthropic','sk-ant-test','P','gpt-6-sol','high').model,'Choose an available model.');
  assert.equal(safety.setupErrors('openai','sk-test','P','gpt-4.1','medium').model,'Choose a supported reasoning setting.');
@@ -175,7 +182,7 @@ const read=file=>fs.readFileSync(path.join(root,file),'utf8');
  assert.deepEqual((await response.json()).models,[{id:'claude-fable-5-2',name:'Claude Fable 5.2',efforts:['low','medium','high','xhigh','max']},{id:'claude-opus-4-6',name:'Claude Opus 4.6',efforts:['low','medium','high','max']},{id:'claude-sonnet-4-5-20250929',name:'Claude Sonnet 4.5',efforts:[]},{id:'claude-old'}]);
  assert.equal(calls.length,2);assert.equal(calls[0].options.headers['x-api-key'],keys.anthropic);assert(calls[1].url.endsWith('&after_id=claude-opus-4-6'));
  // Gemini: models that generate text, without the "models/" prefix.
- calls=[];mock=async()=>Response.json({models:[{name:'models/gemini-3.7-flash',displayName:'Gemini 3.7 Flash',supportedGenerationMethods:['generateContent','countTokens']},{name:'models/gemini-embedding-2',supportedGenerationMethods:['embedContent']},{name:'models/gemini-3.1-flash-image',supportedGenerationMethods:['generateContent']},{name:'models/gemini-4-carbon',displayName:'Gemini 4 Carbon',supportedGenerationMethods:['generateContent']},{name:'models/gemma-3-27b-it',supportedGenerationMethods:['generateContent']},{name:'models/gemini-live-3',supportedGenerationMethods:['bidiGenerateContent']}]});
+ calls=[];mock=async()=>Response.json({models:[{name:'models/gemini-3.7-flash',displayName:'Gemini 3.7 Flash',supportedGenerationMethods:['generateContent','countTokens']},{name:'models/gemini-embedding-2',supportedGenerationMethods:['embedContent']},{name:'models/gemini-3.1-flash-image',supportedGenerationMethods:['generateContent']},{name:'models/gemini-4-argon',displayName:'Gemini 4 Argon',supportedGenerationMethods:['generateContent']},{name:'models/gemini-4-carbon',displayName:'Gemini 4 Carbon',supportedGenerationMethods:['generateContent']},{name:'models/gemma-3-27b-it',supportedGenerationMethods:['generateContent']},{name:'models/gemini-live-3',supportedGenerationMethods:['bidiGenerateContent']}]});
  response=await list('gemini',keys.gemini);assert.deepEqual((await response.json()).models,[{id:'gemini-3.7-flash',name:'Gemini 3.7 Flash'},{id:'gemini-4-carbon',name:'Gemini 4 Carbon'}]);
  assert.equal(calls[0].options.headers['x-goog-api-key'],keys.gemini);assert(!calls[0].url.includes(keys.gemini),'The key is not part of the address');
  // OpenRouter: the models the account may use that answer in text, with the reasoning levels each takes.

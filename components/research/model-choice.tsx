@@ -3,7 +3,7 @@
 // key, "Other model ID…", which opens a box for any ID the provider knows, and "Refresh model list".
 import {useEffect,useId,useState} from 'react';
 import {Select,SelectContent,SelectGroup,SelectItem,SelectLabel,SelectSeparator,SelectTrigger,SelectValue} from '@/components/ui/select';
-import {PROVIDERS,OPENROUTER_STARTER_MODELS,defaultModel,isListedModel,modelAccessLabel,modelLabel,validModelId,type AccountModel,type Provider} from '@/lib/providers';
+import {PROVIDERS,OPENROUTER_STARTER_MODELS,defaultModel,isListedModel,modelAccessLabel,modelLabel,retiredArgon,validModelId,type AccountModel,type Provider} from '@/lib/providers';
 import {canCheckKey} from '@/lib/workflow-safety';
 
 const OTHER='other-model-id',REFRESH='refresh-model-list',MENU_LIMIT=150;
@@ -40,7 +40,7 @@ export function ModelChoice({provider,model,apiKey,disabled,onChange,onModels}:{
  useEffect(()=>{onModels(known?{provider,models:known}:undefined);},[known,provider,onModels]);
  useEffect(()=>setTyping(false),[provider]);
  const config=PROVIDERS[provider],others=(known||[]).filter(item=>!isListedModel(provider,item.id)),inMenu=others.length<=MENU_LIMIT?others:[];
- const offered=isListedModel(provider,model)||inMenu.some(item=>item.id===model),typed=typing||!offered;
+ const named=retiredArgon(provider,model)||isListedModel(provider,model),offered=named||inMenu.some(item=>item.id===model),typed=typing||!offered;
  const refresh=()=>{lists.delete(tag);setRevision(value=>value+1);};
  const back=()=>{setTyping(false);if(!offered)onChange(defaultModel(provider));};
  const wellFormed=validModelId(provider,model),unknown=Boolean(known)&&wellFormed&&!isListedModel(provider,model)&&!known!.some(item=>item.id===model);
@@ -52,7 +52,7 @@ export function ModelChoice({provider,model,apiKey,disabled,onChange,onModels}:{
     <input id={id} className="research-model-id" value={model} placeholder="Model ID" list={id+'-ids'} autoFocus={typing} spellCheck={false} autoCapitalize="off" autoCorrect="off" autoComplete="off" disabled={disabled} aria-describedby={id+'-account'} onChange={event=>onChange(event.target.value.replace(/\s+/g,''))}/>
     <datalist id={id+'-ids'}>{[...config.models,...others.map(entry=>entry.id)].map(value=><option key={value} value={value}/>)}</datalist>
    </>:<Select value={model} onValueChange={value=>{if(value===OTHER)setTyping(true);else if(value===REFRESH)refresh();else onChange(value);}} disabled={disabled}>
-    <SelectTrigger id={id} aria-label="Model" title={isListedModel(provider,model)?modelLabel(model):model}><SelectValue>{isListedModel(provider,model)?modelLabel(model):model}</SelectValue></SelectTrigger>
+    <SelectTrigger id={id} aria-label="Model" title={named?modelLabel(model):model}><SelectValue>{named?modelLabel(model):model}</SelectValue></SelectTrigger>
     <SelectContent>
      {provider==='openrouter'?['Economical starting points','More capable comparison models'].map((label,index)=><SelectGroup key={label}><SelectLabel>{label}</SelectLabel>{config.models.filter(value=>OPENROUTER_STARTER_MODELS.includes(value)===(index===0)).map(item)}</SelectGroup>):config.models.map(item)}
      {inMenu.length>0&&<SelectGroup><SelectLabel>Other models on your account</SelectLabel>{inMenu.map(entry=><SelectItem value={entry.id} key={entry.id} textValue={entry.id} title={entry.name}>{entry.id}</SelectItem>)}</SelectGroup>}

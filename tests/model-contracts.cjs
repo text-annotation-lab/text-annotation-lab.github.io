@@ -5,7 +5,7 @@ const full=['none','low','medium','high','xhigh','max'],thinking=['low','medium'
 const contracts={
  openai:{'gpt-6-luna':full,'gpt-5.6-luna':full,'gpt-6.1-terra':full,'gpt-6.2-sol':thinking,'gpt-6.1-sol':thinking,'gpt-6-sol':full,'gpt-5.6-terra':full,'gpt-5.6-sol':full,'gpt-6.2-astra':thinking,'gpt-6-astra':thinking},
  anthropic:{'claude-haiku-5-5':thinking,'claude-haiku-4-5-20251001':['off','1024','4096','8192'],'claude-sonnet-5-5':thinking,'claude-opus-5-5':thinking,'claude-fable-5-2':thinking},
- gemini:{'gemini-2.5-flash-lite':['off','dynamic','1024','4096','8192'],'gemini-3.1-flash-lite':levels,'gemini-3.5-flash-lite':levels,'gemini-3.8-flash':['low','medium','high'],'gemini-3.6-flash':levels,'gemini-4-hydrogen':['low','medium','high','xhigh'],'gemini-4-neon':['low','medium','high','xhigh'],'gemini-4-argon':['low','medium','high'],'gemini-4-carbon':['low','medium','high'],'gemini-3.1-pro-preview':['low','medium','high']}
+ gemini:{'gemini-2.5-flash-lite':['off','dynamic','1024','4096','8192'],'gemini-3.1-flash-lite':levels,'gemini-3.5-flash-lite':levels,'gemini-3.8-flash':['low','medium','high'],'gemini-3.6-flash':levels,'gemini-4-hydrogen':['low','medium','high','xhigh'],'gemini-4-neon':['low','medium','high','xhigh'],'gemini-4-carbon':['low','medium','high'],'gemini-3.1-pro-preview':['low','medium','high']}
 };
 let calls=[],mock;const cache=new Map();
 function load(file){file=path.resolve(file);if(cache.has(file))return cache.get(file);const exports={};cache.set(file,exports);const code=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText;new Function('exports','require','fetch',code)(exports,id=>id.startsWith('@/')?load(id.slice(2)+'.ts'):id.startsWith('.')?load(path.join(path.dirname(file),id)+'.ts'):require(id),async(url,options)=>{const body=typeof options.body==='string'?JSON.parse(options.body):options.body;calls.push({url,body,headers:options.headers});return mock(url,body);});return exports;}
@@ -44,5 +44,5 @@ function headers(provider,h){assert.equal(Boolean(h.Authorization),provider==='o
    const n2=calls.length;assert.equal((await annotate(req(provider,model,'invalid',new File(['x'],'a.txt')))).status,400);const other=provider==='openai'?'gemini-3.8-flash':'gpt-6-luna';assert.equal((await annotate(req(provider,other,'medium',new File(['x'],'a.txt')))).status,400);assert.equal(calls.length,n2);
   }
  }
- console.log(`PASS: 23 models; ${combinations} model/effort combinations; ${requests} Instant text/PDF requests and matching batch/count payloads; all-model web research and wrong-provider rejection. All traffic mocked; PDF fixtures verify transport, not provider parsing.`);
+ console.log(`PASS: ${Object.values(contracts).reduce((sum,models)=>sum+Object.keys(models).length,0)} models; ${combinations} model/effort combinations; ${requests} Instant text/PDF requests and matching batch/count payloads; all-model web research and wrong-provider rejection. All traffic mocked; PDF fixtures verify transport, not provider parsing.`);
 })().catch(e=>{console.error(e);process.exit(1)});
