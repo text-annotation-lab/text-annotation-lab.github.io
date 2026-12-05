@@ -2,7 +2,7 @@
 // selected provider only. From each entry the Lab keeps the model's ID, its name, and the reasoning levels the
 // provider says it takes; nothing else of the provider's reply is returned.
 import {allowedOrigin} from '@/lib/request-guards';
-import {GEMINI_ENABLED,validModelId,type AccountModel,type Provider} from '@/lib/providers';
+import {GEMINI_ENABLED,retiredArgon,validModelId,type AccountModel,type Provider} from '@/lib/providers';
 import {providerError,providerJson} from '@/lib/provider-errors';
 import {canCheckKey} from '@/lib/workflow-safety';
 
@@ -47,7 +47,7 @@ export async function POST(request:Request){
    for(let n=0;n<MAX_PAGES;n++){
     const {response,out}=await page('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000'+(token?'&pageToken='+encodeURIComponent(token):''),{'x-goog-api-key':key},signal);
     if(!response.ok||!Array.isArray(out?.models))return failed(response,out);
-    for(const model of out.models){const id=typeof model?.name==='string'?model.name.replace(/^models\//,''):'';if(id.startsWith('gemini-')&&!GEMINI_OTHER.test(id)&&list(model.supportedGenerationMethods).includes('generateContent'))add(id,model.displayName);}
+    for(const model of out.models){const id=typeof model?.name==='string'?model.name.replace(/^models\//,''):'';if(id.startsWith('gemini-')&&!retiredArgon(provider,id)&&!GEMINI_OTHER.test(id)&&list(model.supportedGenerationMethods).includes('generateContent'))add(id,model.displayName);}
     if(typeof out.nextPageToken!=='string'||!out.nextPageToken)break;token=out.nextPageToken;
    }
   }else{
