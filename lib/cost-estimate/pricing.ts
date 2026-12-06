@@ -27,6 +27,7 @@ export const PRICES:Record<string,Price>={
  'openai/gpt-6.2-sol':{...or(2,10,.05),threshold:272000,longInput:4,longOutput:15},
  'openai/gpt-6.2-astra':{...or(8,40,.05),threshold:272000,longInput:16,longOutput:60},
  'google/gemini-4-hydrogen':or(1.5,7.5,.05),
+ 'google/gemini-4-neon':{...or(3,15,.05),note:'OpenRouter catalog rates checked December 6, 2026. Routing and price changes can affect actual usage.'},
  // Google doubles Gemini 4 Carbon's price on December 1, 2026. OpenRouter lists Google's own price for it, so the
  // same change is assumed here (not yet announced by OpenRouter; to be checked against its catalog that day).
  'google/gemini-4-carbon':{...or(2,10,.05),changes:[{from:'2026-12-01',input:4,output:20}]},
