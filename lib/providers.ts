@@ -11,7 +11,7 @@ export function batchUnavailable(provider:Provider):string{return provider==='op
 // Stable order by standard text input/output rates, checked November 22, 2026.
 // Equal rates retain an explicit order; capability does not determine price order.
 export const PROVIDERS = {
- openrouter: {label:'OpenRouter',models:['openai/gpt-6-luna','anthropic/claude-haiku-5.5','google/gemini-3.1-flash-lite','openai/gpt-6.2-sol','anthropic/claude-sonnet-5.5','google/gemini-4-hydrogen','openai/gpt-6.2-astra','anthropic/claude-fable-5.2','google/gemini-4-carbon'],efforts:['low','medium','high'],keyUrl:'https://openrouter.ai/settings/keys'},
+ openrouter: {label:'OpenRouter',models:['openai/gpt-6-luna','anthropic/claude-haiku-5.5','google/gemini-3.1-flash-lite','openai/gpt-6.2-sol','anthropic/claude-sonnet-5.5','google/gemini-4-hydrogen','google/gemini-4-neon','openai/gpt-6.2-astra','anthropic/claude-fable-5.2','google/gemini-4-carbon'],efforts:['low','medium','high'],keyUrl:'https://openrouter.ai/settings/keys'},
  openai: {label:'OpenAI (ChatGPT)',models:['gpt-6-luna','gpt-5.6-luna','gpt-6.1-terra','gpt-6.2-sol','gpt-6.1-sol','gpt-6-sol','gpt-5.6-terra','gpt-5.6-sol','gpt-6.2-astra','gpt-6-astra'],efforts:['low','medium','high'],keyUrl:'https://platform.openai.com/api-keys'},
  gemini: {label:'Google (Gemini)',models:['gemini-2.5-flash-lite','gemini-3.1-flash-lite','gemini-3.5-flash-lite','gemini-3.8-flash','gemini-3.6-flash','gemini-4-hydrogen','gemini-4-carbon','gemini-3.1-pro-preview','gemini-4-neon'],efforts:['minimal','low','medium','high'],keyUrl:'https://aistudio.google.com/api-keys'},
  anthropic: {label:'Anthropic (Claude)',models:['claude-haiku-5-5','claude-haiku-4-5-20251001','claude-sonnet-5-5','claude-opus-5-5','claude-fable-5-2'],efforts:['low','medium','high','xhigh','max'],keyUrl:'https://platform.claude.com/settings/keys'}
@@ -51,6 +51,8 @@ export function availableProvider(value:unknown):Provider {return value==='openr
 export function reasoningOptions(provider:Provider,model:string):string[]{
  if(retiredArgon(provider,model))return ['low','medium','high'];
  if(!isListedModel(provider,model))return otherReasoningOptions(provider,model);
+ // Keep model default available for studies that selected Neon by its ID before it was listed.
+ if(provider==='openrouter'&&model==='google/gemini-4-neon')return ['default','low','medium','high','xhigh'];
  if(provider==='openrouter'&&model==='google/gemini-3.1-flash-lite')return ['minimal','low','medium','high'];
  if(provider==='gemini'){
   if(model==='gemini-2.5-pro')return ['dynamic','1024','4096','8192'];
@@ -70,7 +72,7 @@ export function defaultEffort(provider:Provider,model:string):string{
   if(provider==='gemini')return model==='gemini-2.5-flash-lite'?'off':model.startsWith('gemini-2.5-')?'dynamic':'default';
   return 'default';
  }
- if(provider==='openrouter')return model==='google/gemini-3.1-flash-lite'?'minimal':'medium';
+ if(provider==='openrouter')return model==='google/gemini-4-neon'?'default':model==='google/gemini-3.1-flash-lite'?'minimal':'medium';
  if(provider==='gemini')return model==='gemini-2.5-flash-lite'?'off':model.startsWith('gemini-2.5-')?'dynamic':model==='gemini-3.1-pro-preview'||model==='gemini-4-hydrogen'||model==='gemini-4-neon'?'high':model==='gemini-3.8-flash'||model==='gemini-3.6-flash'||isGemini4(model)?'medium':'minimal';
  return provider==='anthropic'?(model.startsWith('claude-haiku-4-5')?'off':model==='claude-opus-5-5'||model==='claude-haiku-5-5'?'medium':'high'):'medium';
 }

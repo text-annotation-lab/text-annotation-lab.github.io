@@ -53,8 +53,11 @@ const read=file=>fs.readFileSync(path.join(root,file),'utf8');
  assert.deepEqual(providers.reasoningOptions('openrouter','qwen/qwen4-max'),all);assert.equal(providers.defaultEffort('openrouter','qwen/qwen4-max'),'default');
  for(const [provider,model] of [['openai','gpt-5.5'],['openai','gpt-4.1'],['anthropic','claude-opus-4-6'],['anthropic','claude-3-5-haiku-latest'],['gemini','gemini-3.7-flash'],['gemini','gemini-2.5-flash'],['openrouter','qwen/qwen4-max']])assert(providers.reasoningOptions(provider,model).includes(providers.defaultEffort(provider,model)),model);
  assert.equal(providers.reasoningOptionLabel('default'),'model default');
- // No listed model is offered "default".
- for(const provider of Object.keys(PROVIDERS))for(const model of PROVIDERS[provider].models)assert(!providers.reasoningOptions(provider,model).includes('default'),model);
+ // OpenRouter Neon retains model default for studies that entered its ID before it was listed.
+ for(const provider of Object.keys(PROVIDERS))for(const model of PROVIDERS[provider].models){
+  const preservesDefault=provider==='openrouter'&&model==='google/gemini-4-neon';
+  assert.equal(providers.reasoningOptions(provider,model).includes('default'),preservesDefault,model);
+ }
 
  // What the provider's list says a model takes narrows the menu; the setting in use stays on offer.
  assert.deepEqual(providers.effortChoices('openrouter','qwen/qwen4-max',['none','low','high','xhigh']),['default','none','low','high','xhigh']);
