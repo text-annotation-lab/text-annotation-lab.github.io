@@ -13,7 +13,7 @@ export function batchUnavailable(provider:Provider):string{return provider==='op
 export const PROVIDERS = {
  openrouter: {label:'OpenRouter',models:['openai/gpt-6-luna','anthropic/claude-haiku-5.5','google/gemini-3.1-flash-lite','openai/gpt-6.2-sol','anthropic/claude-sonnet-5.5','google/gemini-4-hydrogen','google/gemini-4-neon','openai/gpt-6.2-astra','anthropic/claude-fable-5.2','google/gemini-4-carbon'],efforts:['low','medium','high'],keyUrl:'https://openrouter.ai/settings/keys'},
  openai: {label:'OpenAI (ChatGPT)',models:['gpt-6-luna','gpt-5.6-luna','gpt-6.1-terra','gpt-6.2-sol','gpt-6.1-sol','gpt-6-sol','gpt-5.6-terra','gpt-5.6-sol','gpt-6.2-astra','gpt-6-astra'],efforts:['low','medium','high'],keyUrl:'https://platform.openai.com/api-keys'},
- gemini: {label:'Google (Gemini)',models:['gemini-2.5-flash-lite','gemini-3.1-flash-lite','gemini-3.5-flash-lite','gemini-3.8-flash','gemini-3.6-flash','gemini-4-hydrogen','gemini-4-carbon','gemini-3.1-pro-preview','gemini-4-neon'],efforts:['minimal','low','medium','high'],keyUrl:'https://aistudio.google.com/api-keys'},
+ gemini: {label:'Google (Gemini)',models:['gemini-2.5-flash-lite','gemini-3.1-flash-lite','gemini-3.5-flash-lite','gemini-3.8-flash','gemini-3.6-flash','gemini-4-hydrogen','gemini-helium','gemini-4-carbon','gemini-3.1-pro-preview','gemini-4-neon'],efforts:['minimal','low','medium','high'],keyUrl:'https://aistudio.google.com/api-keys'},
  anthropic: {label:'Anthropic (Claude)',models:['claude-haiku-5-5','claude-haiku-4-5-20251001','claude-sonnet-5-5','claude-opus-5-5','claude-fable-5-2'],efforts:['low','medium','high','xhigh','max'],keyUrl:'https://platform.claude.com/settings/keys'}
 };
 // Defaults are independent of price order: Gemini 2.5 access is restricted.
@@ -57,6 +57,7 @@ export function reasoningOptions(provider:Provider,model:string):string[]{
  if(provider==='gemini'){
   if(model==='gemini-2.5-pro')return ['dynamic','1024','4096','8192'];
   if(model.startsWith('gemini-2.5-'))return ['off','dynamic','1024','4096','8192'];
+  if(model==='gemini-helium')return ['minimal','low','medium','high','xhigh'];
   if(model==='gemini-4-hydrogen'||model==='gemini-4-neon')return ['low','medium','high','xhigh'];
   if(model==='gemini-4-carbon'||model==='gemini-3.8-flash'||model==='gemini-3.1-pro-preview')return ['low','medium','high'];
  }
@@ -73,7 +74,7 @@ export function defaultEffort(provider:Provider,model:string):string{
   return 'default';
  }
  if(provider==='openrouter')return model==='google/gemini-4-neon'?'default':model==='google/gemini-3.1-flash-lite'?'minimal':'medium';
- if(provider==='gemini')return model==='gemini-2.5-flash-lite'?'off':model.startsWith('gemini-2.5-')?'dynamic':model==='gemini-3.1-pro-preview'||model==='gemini-4-hydrogen'||model==='gemini-4-neon'?'high':model==='gemini-3.8-flash'||model==='gemini-3.6-flash'||isGemini4(model)?'medium':'minimal';
+ if(provider==='gemini')return model==='gemini-2.5-flash-lite'?'off':model.startsWith('gemini-2.5-')?'dynamic':model==='gemini-3.1-pro-preview'||model==='gemini-4-hydrogen'||model==='gemini-helium'||model==='gemini-4-neon'?'high':model==='gemini-3.8-flash'||model==='gemini-3.6-flash'||isGemini4(model)?'medium':'minimal';
  return provider==='anthropic'?(model.startsWith('claude-haiku-4-5')?'off':model==='claude-opus-5-5'||model==='claude-haiku-5-5'?'medium':'high'):'medium';
 }
 // Research mode's choice of effort when the model changes: the current one where the model takes it, else
@@ -101,7 +102,7 @@ export function effortChoices(provider:Provider,model:string,known?:string[],cur
 
 export function modelLabel(model:string):string{
  if(model.includes('/')){const [vendor,id]=model.split('/');if(vendor!=='google'&&vendor!=='anthropic'&&vendor!=='openai')return model;return (vendor==='google'?'Google · ':vendor==='anthropic'?'Anthropic · ':'OpenAI · ')+modelLabel(id.replace(/claude-(haiku|sonnet|opus|fable)-(\d+)\.(\d+)/,'claude-$1-$2-$3'));}
- const labels:Record<string,string>={'gemini-4-carbon':'Gemini 4 Carbon','gemini-4-neon':'Gemini 4 Neon','gemini-4-argon':'Gemini 4 Argon','gemini-4-hydrogen':'Gemini 4 Hydrogen','gemini-3.6-flash':'Gemini 3.6 Flash','gemini-3.5-flash-lite':'Gemini 3.5 Flash-Lite','gemini-3.1-flash-lite':'Gemini 3.1 Flash-Lite','gemini-3.8-flash':'Gemini 3.8 Flash','gemini-3.5-flash':'Gemini 3.5 Flash','gemini-3.1-pro-preview':'Gemini 3.1 Pro (preview)','gemini-2.5-flash-lite':'Gemini 2.5 Flash-Lite','gemini-2.5-flash':'Gemini 2.5 Flash','gemini-2.5-pro':'Gemini 2.5 Pro'};
+ const labels:Record<string,string>={'gemini-4-carbon':'Gemini 4 Carbon','gemini-4-neon':'Gemini 4 Neon','gemini-4-argon':'Gemini 4 Argon','gemini-4-hydrogen':'Gemini 4 Hydrogen','gemini-helium':'Gemini Helium','gemini-3.6-flash':'Gemini 3.6 Flash','gemini-3.5-flash-lite':'Gemini 3.5 Flash-Lite','gemini-3.1-flash-lite':'Gemini 3.1 Flash-Lite','gemini-3.8-flash':'Gemini 3.8 Flash','gemini-3.5-flash':'Gemini 3.5 Flash','gemini-3.1-pro-preview':'Gemini 3.1 Pro (preview)','gemini-2.5-flash-lite':'Gemini 2.5 Flash-Lite','gemini-2.5-flash':'Gemini 2.5 Flash','gemini-2.5-pro':'Gemini 2.5 Pro'};
  if(model.startsWith('gpt-'))return model.replace(/^gpt-/,'GPT-').replace(/-(luna|terra|sol|astra)$/,(_,name:string)=>' '+name[0].toUpperCase()+name.slice(1));
  if(model==='claude-haiku-4-5-20251001')return 'Claude Haiku 4.5';
  if(model.startsWith('claude-'))return model.replace(/^claude-(\w+)-(\d+)-(\d+)$/,(_,name:string,major:string,minor:string)=>'Claude '+name[0].toUpperCase()+name.slice(1)+' '+major+'.'+minor);
@@ -113,7 +114,8 @@ export function geminiModelHint(model:string):string{
  if(model==='gemini-4-carbon')return 'Google’s strongest reasoning model, for the most demanding analysis. It can use more thinking tokens on complex requests. Paid API access only; complex requests can take several minutes.';
  if(model==='gemini-4-neon')return 'A newer Gemini 4 model between Hydrogen and Carbon, for complex annotation that needs more than Hydrogen gives. Paid API access only; it costs more per token than Hydrogen.';
  if(model===ARGON_MODEL)return ARGON_RETIRED_NOTICE;
- if(model==='gemini-4-hydrogen')return 'Google’s current recommended everyday model, fast and efficient, with a free API tier. Try it when annotations need more interpretation than Flash-Lite gives.';
+ if(model==='gemini-helium')return 'Google’s current recommended everyday model, fast and efficient, with a free API tier. It succeeds Gemini 4 Hydrogen at the same price. Try it when annotations need more interpretation than Flash-Lite gives.';
+ if(model==='gemini-4-hydrogen')return 'The previous everyday Gemini 4 model, now succeeded by Gemini Helium at the same price. It has a free API tier and is retained for existing studies and comparisons.';
  if(model==='gemini-3.6-flash')return 'A previous-generation Flash model, retained for production use and comparisons.';
  if(model==='gemini-3.5-flash-lite')return 'A current, economical starting point for small annotation trials.';
  if(model==='gemini-3.1-flash-lite')return 'A lower-cost Flash-Lite option for simple annotation tasks.';
@@ -152,7 +154,7 @@ export function modelHint(provider:Provider,model:string):string {
 // Standard-request eligibility, verified against first-party pricing. This does
 // not inspect an API key or promise quota for a particular account.
 export const MODEL_ACCESS_CHECKED='November 22, 2026';
-const FREE_GEMINI_MODELS=new Set(['gemini-3.1-flash-lite','gemini-3.5-flash-lite','gemini-3.8-flash','gemini-3.6-flash','gemini-3.5-flash','gemini-4-hydrogen','gemini-2.5-flash-lite','gemini-2.5-flash','gemini-2.5-pro']);
+const FREE_GEMINI_MODELS=new Set(['gemini-3.1-flash-lite','gemini-3.5-flash-lite','gemini-3.8-flash','gemini-3.6-flash','gemini-3.5-flash','gemini-4-hydrogen','gemini-helium','gemini-2.5-flash-lite','gemini-2.5-flash','gemini-2.5-pro']);
 export function modelAccessLabel(provider:Provider,model:string):string{
  if(provider!=='gemini')return 'Paid API';
  if(FREE_GEMINI_MODELS.has(model))return model.startsWith('gemini-2.5-')?'Free tier · restricted':'Free API tier';
@@ -165,8 +167,9 @@ export function modelAccessHint(provider:Provider,model:string):string{
  if(!FREE_GEMINI_MODELS.has(model))return 'No free API tier for this model. Free access inside AI Studio does not imply free access through this Lab.';
  return 'Free API tier for standard requests, within your Google project’s quotas. This does not make a billing-enabled project free. Batch and web search have separate eligibility. For a first trial, use Instant, turn web search off, and run one annotation at a time.';
 }
-// Gemini 4 models think at length and need an explicit thinkingLevel; give them room.
-export function isGemini4(model:string):boolean{return model.startsWith('gemini-4-');}
+// Gemini 4 models think at length and need an explicit thinkingLevel; give them room. Google counts Gemini
+// Helium (gemini-helium, December 18, 2026) among its Gemini 4 models, with the same request schema and limits.
+export function isGemini4(model:string):boolean{return model.startsWith('gemini-4-')||model==='gemini-helium';}
 // The thinkingLevel Google documents as each Gemini 4 model's default.
-export function gemini4DefaultLevel(model:string):string{return model==='gemini-4-hydrogen'||model==='gemini-4-neon'?'HIGH':'MEDIUM';}
+export function gemini4DefaultLevel(model:string):string{return model==='gemini-4-hydrogen'||model==='gemini-helium'||model==='gemini-4-neon'?'HIGH':'MEDIUM';}
 export function annotationOutputLimit(provider:string,model:string):number{return provider==='gemini'&&isGemini4(model)||provider==='openrouter'&&model.startsWith('google/gemini-4-')?32768:16000;}
