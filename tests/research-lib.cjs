@@ -67,6 +67,13 @@ let docs=finish(state.docs,1,'POSITIVE');
 assert.equal(runs.beginRun([...docs,{id:'c',name:'c.txt',status:'pending'}],state.runs,setup,false,'later').number,1);
 assert.equal(runs.beginRun(docs,state.runs,{...setup,prompt:'Classify stance'},false,'later').number,2);
 assert.equal(runs.beginRun(docs,state.runs,setup,true,'later').number,2,'Run again always starts a new run');
+// Every text of the run deleted (kept as removed) and others added: a new run. Deleting some and adding others continues it.
+{const del=load('lib/research/removed.ts'),now='2026-12-18T20:00:00Z',c={id:'c',name:'c-renamed.txt',status:'pending'};
+ const all=del.removeTexts(docs,[],new Set(['a','b']),now);assert.equal(all.removed.length,2);
+ assert.equal(runs.beginRun([...all.docs,c],state.runs,setup,false,'later',new Set(['c']),all.removed).number,2,'A run whose texts were all deleted is over');
+ const some=del.removeTexts(docs,[],new Set(['b']),now);
+ assert.equal(runs.beginRun([...some.docs,c],state.runs,setup,false,'later',new Set(['c']),some.removed).number,1,'Replacing some texts continues the run');
+ assert.equal(runs.beginRun([c],state.runs,setup,false,'later',new Set(['c'])).number,1,'Without removed texts given, the rule is as before');}
 // Annotating again keeps the first result and never puts two results for a text in one run.
 let queued=runs.requeue(docs,state.runs,new Set(['a','b']));
 assert.equal(queued.archived,2);assert.deepEqual(queued.docs.map(doc=>doc.status),['pending','pending']);

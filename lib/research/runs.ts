@@ -1,7 +1,7 @@
 // Runs. A run is every annotation made with one setup (provider, model,
 // reasoning effort, prompt, answer fields, and, where set, temperature,
 // output limit, and system prompt), numbered in the order the runs were started. Annotating more texts with an unchanged setup adds to the
-// latest run; a changed setup, or annotating a text again, starts a new one.
+// latest run; a changed setup, annotating a text again, or deleting every text of the latest run starts a new one.
 // A text keeps its latest result in its own fields (as it always has) and the
 // results of earlier runs in `earlier`, so nothing is overwritten. The run is
 // stored as `runNo`; `runNumber` belongs to the Model knowledge workspace,
@@ -69,14 +69,19 @@ export function adoptUnnumbered<T extends Row>(docs:T[],runs:RunRecord[]=[]):{do
  return {docs:docs.map(doc=>numbers.has(doc.id)?{...doc,runNo:numbers.get(doc.id)}:doc),runs:next};
 }
 
+// Whether a text has a result (or a request) in the run, current or earlier.
+const inRunOf=(doc:Row,run:number)=>doc.runNo===run||(doc.earlier||[]).some(e=>e.runNo===run);
 // Called when annotations are about to start: which run do they belong to?
 // `claim` names the texts about to be annotated: a text that already has an
 // earlier result in the latest run starts a new run, so a run never holds two
-// results for one text.
-export function beginRun<T extends Row>(docs:T[],runs:RunRecord[]|undefined,setup:Setup,forceNew:boolean,now:string,claim?:Set<string>):{docs:T[];runs:RunRecord[];number:number}{
+// results for one text. `removed`: the study's deleted texts (lib/research/removed.ts). When every text of the
+// latest run was deleted, that run is over and the next annotations start a new one; deleting some of its texts
+// and adding others still continues it.
+export function beginRun<T extends Row>(docs:T[],runs:RunRecord[]|undefined,setup:Setup,forceNew:boolean,now:string,claim?:Set<string>,removed:Row[]=[]):{docs:T[];runs:RunRecord[];number:number}{
  const adopted=adoptUnnumbered(docs,runs||[]),last=adopted.runs.at(-1);
  const repeat=Boolean(last&&claim&&adopted.docs.some(doc=>claim.has(doc.id)&&(doc.earlier||[]).some(e=>e.runNo===last.number)));
- if(last&&!last.deleted&&!forceNew&&!repeat&&sameSetup(last,setup))return {...adopted,number:last.number};
+ const gone=Boolean(last&&removed.some(doc=>inRunOf(doc,last.number))&&!adopted.docs.some(doc=>inRunOf(doc,last.number)));
+ if(last&&!last.deleted&&!forceNew&&!repeat&&!gone&&sameSetup(last,setup))return {...adopted,number:last.number};
  const number=(last?.number||0)+1;
  return {docs:adopted.docs,runs:[...adopted.runs,{...setup,answerFields:[...setup.answerFields],number,startedAt:now}],number};
 }
