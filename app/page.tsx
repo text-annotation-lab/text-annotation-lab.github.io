@@ -62,7 +62,7 @@ import {tabLock} from '@/lib/research/tab-lock';
 import {readResearchMode,writeResearchMode,keepSiteData,readSavedKeys,writeSavedKeys,forgetSavedKeys,sessionKeys,keepSessionKeys,type Keyring} from '@/lib/research/mode';
 import {addRetry,addScope,adoptUnnumbered,beginRun,cleanRuns,clearRuns,deleteRun,earlierCount,labelRun,lowerRun,raiseRun,remainingFor,requeue,resumable,retryable,runRequestSettings,runSummaries,type RunRecord,type Earlier} from '@/lib/research/runs';
 import {carriedOnNotice,connectionFailure,earlyStopNotice,earlyStopper,retriedNotice,takeShared} from '@/lib/research/early-stop';
-import {MAX_REPEATS,annotationCount,annotationFrom,claimRepeats,cleanRepeats,incomplete,repeatsWarning,missingRepeats,repeatsOf,settle,unclaimed,withAnnotation,type Annotation} from '@/lib/research/repeats';
+import {MAX_REPEATS,agreementBadge,annotationCount,annotationFrom,claimRepeats,cleanRepeats,incomplete,repeatsWarning,missingRepeats,repeatsOf,settle,unclaimed,withAnnotation,type Annotation} from '@/lib/research/repeats';
 import {CORPUS_TABLE,appendTexts,cleanColumns,columnIndex,docIdOf,removeColumn,type Column,type NewText} from '@/lib/research/columns';
 import {bringBack,cleanRemoved,matchReturning,pruneRemoved,removeTexts,usedByRuns,withRemoved} from '@/lib/research/removed';
 import {cleanScoreScale,type ScoreScale} from '@/lib/research/score-scale';
@@ -815,7 +815,7 @@ function StudyWorkspace({studyId='current',studyName,studyControls,onStudyReady,
  const remainingOther=scopeRemaining.filter(d=>d.status==='done'&&!resume.has(d.id)).length;
  const compareSource=research?parseSource(view.compare):undefined;
  // Research mode, several annotations per text: the share of them that gave the combined value, shown when not all did.
- const shareTag=(d:Doc,key:string)=>{const share=research&&d.status==='done'?d.consistency?.[key]:undefined;return typeof share==='number'&&share<1?<span className="research-tag warn" title={`${Math.round(share*100)}% of this text’s annotations gave this value`}>{Math.round(share*100)}%</span>:null;};
+ const shareTag=(d:Doc,key:string)=>{const badge=research?agreementBadge(d,key):undefined;return badge?<span className="research-tag warn" title={badge.note}>{badge.label}</span>:null;};
  const tableFields=research&&view.run!=='latest'?resultColumns(rows,[]):{names:resultNames,showLegacy:showLegacyScore};
  const runDocs=inRun(docs,batchJob?.docIds||runTexts),runDone=runDocs.filter(d=>d.status==='done').length;
  const waiting=docs.filter(d=>d.status==='pending').length,current=rows.find(d=>d.id===selected)||viewDocs.find(d=>d.id===selected);

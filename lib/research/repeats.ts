@@ -172,6 +172,18 @@ export function consistencyOf(result:Result,field:string):number|undefined{
  const at=field?(Array.isArray(result.answerFields)?result.answerFields.indexOf(field):-1):0,share=result.consistency?.[field?'f'+at:'score'];
  return at>=0&&typeof share==='number'&&Number.isFinite(share)?share:undefined;
 }
+// The agreement badge beside a combined answer: how many of a result's usable annotations gave it ("2 of 3"),
+// with a hover note; undefined when all agreed, when there is no share (one annotation, free text), or when
+// the count cannot be read from the annotations, in which case the share is shown as a percentage.
+export function agreementBadge(result:Result,key:string,unit:'text'|'subject'='text'):{label:string;note:string}|undefined{
+ const share=result.status==='done'?result.consistency?.[key]:undefined;
+ if(typeof share!=='number'||!Number.isFinite(share)||share>=1)return undefined;
+ const of=annotationsOf(result).filter(a=>a.status==='done').length,k=share*of;
+ if(of<2||Math.abs(k-Math.round(k))>1e-6){const pct=`${Math.round(share*100)}%`;return {label:pct,note:`${pct} of this ${unit}’s annotations gave this answer`};}
+ const n=Math.round(k),value=String((key==='score'?result.score:result.answers?.[key])??'');
+ // None gave it: a tied vote ("4 | 5 | 6"), or a median or mean that no annotation gave as it is.
+ return {label:`${n} of ${of}`,note:n?`${n} of ${of} annotations gave this answer`:value.includes(' | ')?`No answer had a majority among the ${of} annotations`:`None of the ${of} annotations gave exactly this value; it is their median or mean`};
+}
 // Whether the combined value for a field is a tied vote, which reads "a | b": no annotation gave it as it is.
 export function tiedVote(result:Result,field:string):boolean{
  const at=field?(Array.isArray(result.answerFields)?result.answerFields.indexOf(field):-1):0,read=(from:{[key:string]:any})=>String((field?from.answers?.['f'+at]:from.score)??'');

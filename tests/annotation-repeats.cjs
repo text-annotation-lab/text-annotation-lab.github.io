@@ -56,6 +56,16 @@ assert.deepEqual(repeats.missingRepeats(row),[3]);assert.equal(repeats.incomplet
 assert.equal(repeats.annotationCount({status:'done'}),undefined);assert.equal(repeats.incomplete({status:'done'}),false);
 assert.equal(repeats.consistencyOf(row,'stance'),0,'A tied vote: no annotation gave both values');assert.equal(repeats.consistencyOf(row,'ironic'),1);assert.equal(repeats.consistencyOf(row,'note'),undefined);assert.equal(repeats.consistencyOf(row,'missing'),undefined);assert.equal(repeats.consistencyOf({consistency:{score:1}},''),1);
 assert.equal(repeats.tiedVote(row,'stance'),true,'pro and con, one each');assert.equal(repeats.tiedVote(row,'tone'),false);
+// The badge beside a combined answer counts the usable annotations that gave it ("2 of 3"), with a hover note.
+{
+ const badged={status:'done',answerFields:NAMES,consistency:{f0:2/3,f1:0,f3:1},annotations:[...three,{n:4,status:'error'}]};
+ assert.deepEqual(repeats.agreementBadge(badged,'f0'),{label:'2 of 3',note:'2 of 3 annotations gave this answer'},'Failed annotations are not counted');
+ assert.deepEqual(repeats.agreementBadge(badged,'f1'),{label:'0 of 3',note:'None of the 3 annotations gave exactly this value; it is their median or mean'});
+ assert.deepEqual(repeats.agreementBadge({...badged,answers:{f0:'pro | con'},consistency:{f0:0}},'f0'),{label:'0 of 3',note:'No answer had a majority among the 3 annotations'},'A tied vote');
+ assert.equal(repeats.agreementBadge(badged,'f3'),undefined,'No badge when all agreed');assert.equal(repeats.agreementBadge(badged,'f2'),undefined,'No badge without a share');
+ assert.equal(repeats.agreementBadge({...badged,status:'error'},'f0'),undefined);
+ assert.deepEqual(repeats.agreementBadge({status:'done',consistency:{score:.5}},'score','subject'),{label:'50%',note:'50% of this subject’s annotations gave this answer'},'Without the annotations, the share as before');
+}
 assert.equal(repeats.tiedVote({answerFields:['pair'],answers:{f0:'a | b'},annotations:[{n:1,status:'done',answers:{f0:'a | b'}}]},'pair'),false,'A value an annotation gave as it is is no tie');
 const none=repeats.settle({...base,annotations:[failed,{...failed,n:1,error:'Earlier'}]});
 assert.equal(none.status,'error');assert.equal(none.error,'All 2 annotations failed. The first: Earlier');assert.equal(none.answers,undefined);
