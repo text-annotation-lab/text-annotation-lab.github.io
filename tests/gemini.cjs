@@ -10,7 +10,7 @@ const settings=load('lib/providers.ts');
 for(const model of settings.PROVIDERS.gemini.models){
  const effort=settings.defaultEffort('gemini',model);assert(settings.reasoningOptions('gemini',model).includes(effort));
  r=await route.POST(request('gemini',model,new File(['sample'],'test.txt'),effort));assert.equal(r.status,200,model);
- const config=JSON.parse(calls.at(-1).options.body).generationConfig;assert.equal(config.maxOutputTokens,model.startsWith('gemini-4-')?32768:16000);assert.equal(config.responseMimeType,'application/json');
+ const config=JSON.parse(calls.at(-1).options.body).generationConfig;assert.equal(config.maxOutputTokens,settings.isGemini4(model)?32768:16000);assert.equal(config.responseMimeType,'application/json');
  if(model.startsWith('gemini-2.5-')){assert.equal(config.thinkingConfig.thinkingBudget,effort==='off'?0:-1);assert.equal(config.thinkingConfig.thinkingLevel,undefined);}else{assert.equal(config.thinkingConfig.thinkingLevel,effort.toUpperCase());assert.equal(config.thinkingConfig.thinkingBudget,undefined);}
 }
 assert.equal(settings.modelAccessLabel('gemini','gemini-3.1-flash-lite'),'Free API tier');
@@ -21,6 +21,12 @@ assert.equal(settings.modelAccessLabel('gemini','gemini-4-argon'),'Paid API');
 assert.equal(settings.modelAccessLabel('gemini','gemini-4-carbon'),'Paid API');
 assert.equal(settings.modelAccessLabel('gemini','gemini-4-hydrogen'),'Free API tier');
 assert.equal(settings.defaultEffort('gemini','gemini-4-hydrogen'),'high');
+// Gemini Helium (December 18, 2026): free API tier, Google's default thinking level high, and minimal as well.
+assert.equal(settings.modelAccessLabel('gemini','gemini-helium'),'Free API tier');
+assert.equal(settings.defaultEffort('gemini','gemini-helium'),'high');
+assert.deepEqual(settings.reasoningOptions('gemini','gemini-helium'),['minimal','low','medium','high','xhigh']);
+assert(settings.isGemini4('gemini-helium'));assert.equal(settings.gemini4DefaultLevel('gemini-helium'),'HIGH');assert.equal(settings.modelLabel('gemini-helium'),'Gemini Helium');
+{const rs=load('lib/request-settings.ts');assert.equal(rs.defaultOutputLimit('gemini','gemini-helium'),32768);assert.equal(rs.takesTemperature('gemini','gemini-helium'),false);assert.equal(rs.cacheSupport('gemini','gemini-helium').minTokens,4096);}
 for(const gone of ['gemini-2.5-flash','gemini-2.5-pro','gemini-3.5-flash'])assert(!settings.PROVIDERS.gemini.models.includes(gone),gone);
 assert.equal(settings.modelAccessLabel('gemini','gemini-3.1-pro-preview'),'Paid API');
 assert.equal(settings.modelAccessLabel('openai','gpt-6.1-terra'),'Paid API');

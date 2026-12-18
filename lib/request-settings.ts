@@ -56,7 +56,7 @@ export type CacheSupport={kind:'marked'|'automatic';vendor:'anthropic'|'openai'|
 export function cacheSupport(provider:string,model:string):CacheSupport|undefined{
  const routed=provider==='openrouter',vendor=routed?model.split('/')[0]:provider,id=routed?model.split('/').slice(1).join('/'):model;
  if(vendor==='anthropic')return {kind:'marked',vendor:'anthropic',minTokens:/haiku-4|opus-4[-.][56]/.test(id)?4096:/opus-4[-.]7|mythos-preview/.test(id)?2048:/sonnet-4|opus-4|sonnet-5(?![-.]\d)/.test(id)?1024:/^claude-3/.test(id)?(/haiku/.test(id)?2048:1024):512,write:1.25,batchWrite:2};
- if(vendor==='gemini'||vendor==='google')return {kind:'automatic',vendor:'gemini',...(/gemini-2\.5-(flash|pro)$/.test(id)?{minTokens:2048}:/gemini-(4-(?:argon|carbon|hydrogen|neon)|3\.[68]-flash|3\.1-pro)/.test(id)?{minTokens:4096}:{})};
+ if(vendor==='gemini'||vendor==='google')return {kind:'automatic',vendor:'gemini',...(/gemini-2\.5-(flash|pro)$/.test(id)?{minTokens:2048}:/gemini-(4-(?:argon|carbon|hydrogen|neon)|helium|3\.[68]-flash|3\.1-pro)/.test(id)?{minTokens:4096}:{})};
  if(vendor==='openai')return marksOpenAICache(id)?{kind:'marked',vendor:'openai',minTokens:1024,write:1.25,batchWrite:1.25}:{kind:'automatic',vendor:'openai',minTokens:1024};
 }
 // Whether the setting changes this request: the option is on, and the model's provider caches at a mark.
@@ -68,20 +68,23 @@ export const marksCache=(provider:string,model:string,request?:RequestSettings)=
 // at the time, so a result without one had the limit of its day: 12,000 until the 16,000 limit was merged on
 // November 18, 2026 (22:46:55 UTC), and, for a Gemini 4 model through OpenRouter, 32,768 only since November 23,
 // 2026. Without `startedAt`: the limit a request gets now.
+// A Gemini 4 model by its ID: gemini-4-… and Gemini Helium, which Google counts among its Gemini 4 models
+// (the same as isGemini4 in providers.ts, which this file cannot import).
+const isGemini4=(model:string)=>model.startsWith('gemini-4-')||model==='gemini-helium';
 export const OUTPUT_LIMIT_16K_FROM='2026-11-18T22:46:55',OPENROUTER_GEMINI4_LIMIT_FROM='2026-11-23';
 export const defaultOutputLimit=(provider:string,model:string,startedAt?:string)=>{
- if(provider==='gemini'&&model.startsWith('gemini-4-'))return 32768;
+ if(provider==='gemini'&&isGemini4(model))return 32768;
  if(gemini4(provider,model)&&!(startedAt&&startedAt<OPENROUTER_GEMINI4_LIMIT_FROM))return 32768;
  return startedAt&&startedAt<OUTPUT_LIMIT_16K_FROM?12000:16000;
 };
 // A Gemini 4 model, also through OpenRouter (google/gemini-4-…): it may think for minutes.
-const gemini4=(provider:string,model:string)=>provider==='gemini'&&model.startsWith('gemini-4-')||provider==='openrouter'&&model.startsWith('google/gemini-4-');
+const gemini4=(provider:string,model:string)=>provider==='gemini'&&isGemini4(model)||provider==='openrouter'&&model.startsWith('google/gemini-4-');
 // A model with a fixed reasoning budget (Claude Haiku 4.5 and earlier) needs a limit above that budget.
 export const outputFloor=(provider:string,model:string,effort?:string)=>provider==='anthropic'&&budgetedClaude(model)&&/^\d+$/.test(effort||'')?Number(effort)+1:MIN_OUTPUT_TOKENS;
 // Gemini models that ignore a temperature: Gemini 3.6 Flash and 3.5 Flash-Lite, every later Gemini model, and
 // `gemini-3.5-flash`, which Google answers with 3.6 Flash. Google's API takes the setting and ignores it (its
 // "What's new in Gemini 3.6" page, checked November 24, 2026), so a run would record a temperature that never applied.
-export const geminiIgnoresTemperature=(id:string)=>/^gemini-(?:3\.5-flash|3\.[6-9]|3\.\d{2}|[4-9]|\d{2})(?:\b|[-.])/.test(id);
+export const geminiIgnoresTemperature=(id:string)=>/^gemini-(?:3\.5-flash|3\.[6-9]|3\.\d{2}|[4-9]|\d{2})(?:\b|[-.])/.test(id)||id==='gemini-helium';
 // Whether a model takes a temperature. Claude models from Opus 4.7 on reject one, and a Claude model that
 // reasons accepts none, so of the Lab's Claude models only Haiku 4.5 with reasoning off gets it, like the
 // earlier Claude models (never through OpenRouter, which offers no "off"). OpenAI models from GPT-6.2 on take

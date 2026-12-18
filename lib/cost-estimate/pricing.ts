@@ -49,6 +49,7 @@ export const PRICES:Record<string,Price>={
  'gemini-3.5-flash':{...flash,note:'Google routes this legacy identifier to Gemini 3.6 Flash; its tariff is used.'},
  'gemini-2.5-pro':{...gg(1.25,10),threshold:200000,longInput:2.5,longOutput:15,changes:[{from:'2026-12-01',input:.75,output:3.75,threshold:undefined,longInput:undefined,longOutput:undefined,cacheRead:.1,note:'Since December 1, 2026, Google answers this identifier with Gemini 3.8 Flash; its tariff is used.'},{from:'2027-01-01',input:1.5,output:7.5,threshold:undefined,longInput:undefined,longOutput:undefined,cacheRead:.1,note:'Since December 1, 2026, Google answers this identifier with Gemini 3.8 Flash; its tariff is used.'}]},
  'gemini-4-hydrogen':gg(1.5,7.5,.05),
+ 'gemini-helium':gg(1.5,7.5,.05),
  'gemini-4-neon':gg(3,15,.05),
  'gemini-4-argon':{...gg(2,10,.05),changes:[{from:'2026-12-01',input:4,output:20}]},
  'gemini-4-carbon':{...gg(2,10,.05),changes:[{from:'2026-12-01',input:4,output:20}]},
