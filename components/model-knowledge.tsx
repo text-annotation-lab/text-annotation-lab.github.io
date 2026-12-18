@@ -49,7 +49,7 @@ import {runSummaries,type Row} from '@/lib/research/runs';
 import {DEFAULT_VIEW,researchRows,runTag,viewNarrowed,parseSource,type View} from '@/lib/research/view';
 import {cleanRemovedSubjects,removeSubjects,sentForSubject,withRemoved} from '@/lib/research/removed';
 import {ask,askThen} from '@/lib/ask';
-import {MAX_REPEATS,annotationCount,annotationFrom,claimRepeats,cleanRepeats,incomplete,missingRepeats,repeatsWarning,repeatsOf,settle,unclaimed,withAnnotation,type Annotation} from '@/lib/research/repeats';
+import {MAX_REPEATS,agreementBadge,annotationCount,annotationFrom,claimRepeats,cleanRepeats,incomplete,missingRepeats,repeatsWarning,repeatsOf,settle,unclaimed,withAnnotation,type Annotation} from '@/lib/research/repeats';
 
 // system, setSystem: research mode's own system prompt (lib/request-settings.ts).
 export type KnowledgeSetup={answerFields:string[];setAnswerFields:(names:string[])=>void;system?:string;setSystem?:(value:string)=>void;answerSettings?:AnswerSettings;setAnswerSettings:(settings:AnswerSettings|undefined)=>void;scoreScale?:ScoreScale;setScoreScale?:(scale:ScoreScale|undefined)=>void;validationRequested?:boolean;prompt:string;setPrompt:(value:string)=>void;locked:boolean;ready:boolean;extraSetup?:ReactNode;keyLocked?:boolean;sampling?:ReactNode;preview?:ReactNode;columns?:Column[];promptNote?:ReactNode;example?:string};
@@ -477,7 +477,7 @@ export function ModelKnowledge({research=false,onResearchData,draftRef,studyId='
  const withEarlier=(item:Item):Row=>{const earlier=subjects.find(row=>row.id===String(item.subjectId||item.id))?.earlier?.filter(entry=>Number(entry.runNo)<(item.runNumber||1));return (earlier?.length?{...item,earlier}:item) as Row;};
  const resumeNow=resumable(items),queuedCount=items.filter(item=>item.status==='pending').length,waiting=items.filter(item=>inScope(item)&&(item.status==='pending'||resumeNow.has(item.id))).length,done=items.filter(item=>item.status==='done').length,current=viewItems.find(item=>item.id===selected),subjectCount=new Set(items.map(item=>item.subjectId||item.id)).size;
  // Research mode: the share of a subject's annotations that gave its combined value, where not all did.
- const shareTag=(item:Item,key:string)=>{const share=research&&item.status==='done'?item.consistency?.[key]:undefined;return typeof share==='number'&&share<1?<span className="research-tag warn" title={`${Math.round(share*100)}% of this subject’s annotations gave this value`}>{Math.round(share*100)}%</span>:null;};
+ const shareTag=(item:Item,key:string)=>{const badge=research?agreementBadge(item,key,'subject'):undefined;return badge?<span className="research-tag warn" title={badge.note}>{badge.label}</span>:null;};
  const listed=research?rows.length:items.length,resultStart=Math.min(resultPage,Math.max(0,Math.ceil(listed/100)-1))*100;
  // Research mode: the details step through the subjects (Previous and Next); the page of results follows the
  // selection. promptVersions: the prompt version of each run, for a result's technical details.

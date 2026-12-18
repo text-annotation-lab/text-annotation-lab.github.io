@@ -175,7 +175,7 @@ function harness(initial,fetcher=async()=>Response.json({score:'INSUFFICIENT_KNO
   items=r.latest().items;
   assert.equal(r.requests.length,10);assert.deepEqual(items[1].annotations.map(a=>[a.status,a.score]),[['done','ONE'],['done','TWO'],['done','ONE']]);assert.equal(items[1].score,'ONE');assert(near(items[1].consistency.score,2/3));assert.equal(items[1].runNumber,undefined,'The same run');
   assert.deepEqual(items[1].history.map(attempt=>[attempt.status,attempt.replicate,attempt.error]),[['error',2,'The reply was cut off.']]);assert(runAll(r).includes('Run all (0)'));
-  assert.throws(()=>r.find(n=>n.type==='span'&&String(n.props.className).includes('partial')));assert(r.find(n=>n.props?.className==='research-tag warn'&&r.text(n)==='67%'),'The share of the annotations that gave the value');
+  assert.throws(()=>r.find(n=>n.type==='span'&&String(n.props.className).includes('partial')));assert(r.find(n=>n.props?.className==='research-tag warn'&&r.text(n)==='2 of 3'&&n.props.title==='2 of 3 annotations gave this answer'),'How many of the annotations gave the value');
   // Another setup leaves a subject's missing annotations alone.
   const partial=harness(three({items:[{...items[1],annotations:items[1].annotations.slice(0,2)}]}));partial.props.research=true;await partial.flush();assert(runAll(partial).includes('Run all (1)'));
   partial.find(n=>n.type==='setup').props.setPrompt('Classify again');await partial.flush();assert(runAll(partial).includes('Run all (0)'));
