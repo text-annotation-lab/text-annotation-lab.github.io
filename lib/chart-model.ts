@@ -93,9 +93,10 @@ function unitKeyOf(row:ChartSourceRow,mode:'combined'|'separate'){
  return row.id;
 }
 
-/** A year typed in a subject field such as “Year” or “Published”, if it holds exactly one. */
+/** A year typed in a subject field or a text's detail such as “Year”, “Published”, or “copyright_year”, if it holds exactly one. */
 function fieldYear(row:ChartSourceRow){
- const field=row.fields?.find(f=>/^(year|date|published|publication|released?|first published)\b/i.test(f.heading.trim()));
+ const filled=row.fields?.filter(f=>f.value.trim());
+ const field=filled?.find(f=>/^(year|date|published|publication|released?|first published)\b/i.test(f.heading.trim()))||filled?.find(f=>/(?:^|[^\p{L}])(year|date)(?:$|[^\p{L}])/iu.test(f.heading.trim()));
  const years=field?.value.match(/(?<!\d)[1-9]\d{3}(?!\d)/g);
  return years&&new Set(years).size===1?Number(years[0]):undefined;
 }

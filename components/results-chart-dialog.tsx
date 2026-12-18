@@ -62,9 +62,19 @@ function ChartBody({rows,scope,subjectLabel,onInspect,onSaveYears,onSaveGroups}:
   return [...groupableFields(done).map(h=>({value:`field:${h}`,label:`The “${h}” field`})),...(noun==='texts'?[{value:'start',label:'The start of each filename'},{value:'end',label:'The end of each filename'}]:[]),{value:'',label:'Nothing (type them in)'}];
  },[rows,noun]);
  const [groupRule,setGroupRule]=useState<GroupRule|''|undefined>(undefined);
- const autoRule=useMemo(()=>suggestedGroupRule(allNames,rows.filter(r=>r.status==='done')),[allNames,rows]);
+ // Texts with details from a spreadsheet (the standard Lab): Compare groups can take its groups from one of them, as
+ // they are, or from the file names and the groups typed in. A detail is offered when it has 2 to 8 values.
+ // Links are left out, and the details with the fewest groups come first (sex before state).
+ const details=useMemo(()=>{
+  if(noun!=='texts')return [];
+  const done=rows.filter(r=>r.status==='done'),values=(heading:string)=>done.map(r=>r.fields?.find(f=>f.heading===heading)?.value.trim()||'').filter(Boolean);
+  return groupableFields(done).filter(heading=>!values(heading).some(value=>/^https?:\/\//i.test(value))).map(heading=>({heading,groups:new Set(values(heading)).size})).sort((a,b)=>a.groups-b.groups).map(d=>d.heading);
+ },[rows,noun]);
+ const [groupsFrom,setGroupsFrom]=useState<string>();
+ const from=groupsFrom===undefined?(details.length&&!rows.some(r=>typeof r.chartGroup==='string'&&r.chartGroup.trim())?details[0]:''):details.includes(groupsFrom)?groupsFrom:'';
+ const autoRule=useMemo(()=>suggestedGroupRule(allNames,details.length?[]:rows.filter(r=>r.status==='done')),[allNames,rows,details]);
  const rule=(groupRule===undefined?autoRule:groupRule||undefined) as GroupRule|undefined;
- const built=useMemo(()=>field?buildUnits(rows,field,{latestOnly,combine,groupRule:rule}):undefined,[rows,field,latestOnly,combine,rule]);
+ const built=useMemo(()=>field?from?buildUnits(rows.map(r=>r.chartGroup===undefined?r:{...r,chartGroup:undefined}),field,{latestOnly,combine,groupRule:`field:${from}`}):buildUnits(rows,field,{latestOnly,combine,groupRule:rule}):undefined,[rows,field,latestOnly,combine,rule,from]);
  const [tab,setTab]=useState<Tab>('distribution');
  const [scaleEdits,setScaleEdits]=useState<Record<string,Scale>>(()=>readStored('lab-chart-scales')||{});
  const [editingScale,setEditingScale]=useState(false);
@@ -74,7 +84,7 @@ function ChartBody({rows,scope,subjectLabel,onInspect,onSaveYears,onSaveGroups}:
  const [showTable,setShowTable]=useState(false),[exporting,setExporting]=useState(false);
  const [query,setQuery]=useState(''),[order,setOrder]=useState<'highest'|'lowest'>('highest'),[listPage,setListPage]=useState(0);
  const [plotRef,width]=useWidth();
- useEffect(()=>{setPicked(null);setMatchPage(0);},[tab,fieldKey,timeMode,trend,periodChoice,latestOnly,combine,rule]);
+ useEffect(()=>{setPicked(null);setMatchPage(0);},[tab,fieldKey,timeMode,trend,periodChoice,latestOnly,combine,rule,from]);
 
  if(!field||!built)return <p className="chart-empty">No completed results to chart yet.</p>;
  const {units,kind}=built;
@@ -113,7 +123,7 @@ function ChartBody({rows,scope,subjectLabel,onInspect,onSaveYears,onSaveGroups}:
    else{figure=distributionCategories(units,o);const top=mostCommon(units.map(u=>u.value));stats=[[noun==='texts'?'Texts':'Subjects',units.length],['Most common (mode)',top.length>28?top.slice(0,27)+'…':top],['Categories',new Set(units.map(u=>u.value)).size]];
     read=`Each bar counts the ${noun} the model put in that category, largest first. Select a bar to read them and the model’s explanations.`;}
   }else if(view==='time'){
-   if(!dated.length)empty=<div className="chart-empty-state"><strong>No years yet</strong><p>{noun==='texts'?'Put the year in each filename, such as 1945_Roosevelt.txt, or type the years in yourself.':'Add a “Year” field to your subjects, or type the years in yourself.'}</p>{onSaveYears&&<Button variant="outline" onClick={()=>setReview('year')}>Enter years</Button>}</div>;
+   if(!dated.length)empty=<div className="chart-empty-state"><strong>No years yet</strong><p>{noun==='texts'?'Put the year in each filename, such as 1945_Roosevelt.txt, add a spreadsheet with a year column (Add details from a spreadsheet, under your documents), or type the years in yourself.':'Add a “Year” field to your subjects, or type the years in yourself.'}</p>{onSaveYears&&<Button variant="outline" onClick={()=>setReview('year')}>Enter years</Button>}</div>;
    else{
     const years=dated.map(u=>u.year!),length=periodChoice||suggestedPeriodLength(years);
     if(timeView==='dots'){figure=timeDots(dated,scale,trend,o);read=`Each dot is one ${noun.replace(/s$/,'')}, placed at its year and exact score.${trend?' The line is a smoothed average: it shows the general direction, not a prediction.':''} Select a dot to read the ${noun.replace(/s$/,'')} and the model’s explanation.`;}
@@ -123,7 +133,7 @@ function ChartBody({rows,scope,subjectLabel,onInspect,onSaveYears,onSaveGroups}:
     if(numbers.length&&kind==='scale'){const early=dated.filter(u=>u.year!<=median(years)).map(u=>u.number!),late=dated.filter(u=>u.year!>median(years)).map(u=>u.number!);if(early.length&&late.length)stats.push(['Mean, earlier half',formatMean(mean(early))],['Mean, later half',formatMean(mean(late))]);}
    }
   }else if(view==='groups'){
-   if(groupNames.length<2)empty=<div className="chart-empty-state"><strong>{groupNames.length===1?'Only one group so far':'No groups yet'}</strong><p>{noun==='texts'?`Groups let you compare, for example, women’s and men’s obituaries or two campaigns. The Lab can read groups from your filenames (such as …F.txt and …M.txt) or you can type them in.`:'Groups let you compare subjects, for example by author or period. The Lab can read them from one of your subject fields, or you can type them in.'}</p>{onSaveGroups&&<Button variant="outline" onClick={()=>setReview('group')}>Set up groups</Button>}</div>;
+   if(groupNames.length<2)empty=<div className="chart-empty-state"><strong>{groupNames.length===1?'Only one group so far':'No groups yet'}</strong><p>{noun==='texts'?`Groups let you compare, for example, women’s and men’s obituaries or two campaigns. The Lab can read groups from your filenames (such as …F.txt and …M.txt) or from a spreadsheet of details (Add details from a spreadsheet, under your documents), or you can type them in.`:'Groups let you compare subjects, for example by author or period. The Lab can read them from one of your subject fields, or you can type them in.'}</p>{onSaveGroups&&<Button variant="outline" onClick={()=>setReview('group')}>Set up groups</Button>}</div>;
    else if(kind==='scale'&&!scale)empty=<div className="chart-empty-state"><strong>Groups need a score scale</strong><p>These values are not whole-number scores on a short scale (such as 1 to 7), so the groups cannot be shown as shares of each score. Use “Show as table” on the Distribution tab, or Download Excel, to compare them.</p></div>;
    else{
     figure=groupsView(grouped,groupNames,kind==='scale'?scale:undefined,categories,o);if(categories)legend=categoryLegend;
@@ -149,7 +159,7 @@ function ChartBody({rows,scope,subjectLabel,onInspect,onSaveYears,onSaveGroups}:
  const pages=Math.ceil(matchRows.length/10),safePage=Math.min(matchPage,Math.max(0,pages-1));
  function select(target:EventTarget|null){if(!(target instanceof Element))return;const mark=target.closest('[data-pick]');if(!mark)return;const index=Number(mark.getAttribute('data-pick'));setPicked(current=>current===index?null:index);setMatchPage(0);}
 
- const caption=autoCaption({field,units,kind,scale,view,trend:view==='time'&&timeView==='dots'&&trend,rows:built.rows,noun,period:view==='time'&&timeView==='periods'?periodChoice||(dated.length?suggestedPeriodLength(dated.map(u=>u.year!)):0):0,groups:groupNames});
+ const caption=autoCaption({field,units,kind,scale,view,trend:view==='time'&&timeView==='dots'&&trend,rows:built.rows,noun,period:view==='time'&&timeView==='periods'?periodChoice||(dated.length?suggestedPeriodLength(dated.map(u=>u.year!)):0):0,groups:groupNames,groupBy:from});
  const yearEntries=units.map(unit=>{const row=byId.get(unit.ids[0])!;const year=row.chartYear===null?'':typeof row.chartYear==='number'?String(row.chartYear):String(suggestedRowYear(row)??'');return {unit,initial:year};});
  // Choosing where groups are suggested from fills the table in again, also for texts whose group was saved.
  const suggestGroups=(next:string)=>new Map(units.map(unit=>[unit.key,suggestedRowGroup(byId.get(unit.ids[0])!,(next||undefined) as GroupRule|undefined)??'']));
@@ -161,7 +171,7 @@ function ChartBody({rows,scope,subjectLabel,onInspect,onSaveYears,onSaveGroups}:
    onApply={values=>{
     const years=new Map<string,number|null>(),groupsOut=new Map<string,string|null>();
     for(const unit of units){const value=values.get(unit.key)??'';for(const id of unit.ids){years.set(id,value?Number(value):null);groupsOut.set(id,value||null);}}
-    if(review==='year'){onSaveYears?.(years);setTab('time');}else{onSaveGroups?.(groupsOut);setTab('groups');}
+    if(review==='year'){onSaveYears?.(years);setTab('time');}else{onSaveGroups?.(groupsOut);setGroupsFrom('');setTab('groups');}
     setReview(null);
    }}/>;
  }
@@ -174,7 +184,7 @@ function ChartBody({rows,scope,subjectLabel,onInspect,onSaveYears,onSaveGroups}:
  return <>
   <div className="chart-top">
    {fields.length>1?<label className="chart-field">Answer field <select value={field.key} onChange={event=>{setFieldKey(event.target.value);setEditingScale(false);}}>{fields.map(f=><option key={f.key} value={f.key}>{f.label}</option>)}</select></label>:<strong className="chart-field-title">{field.label}</strong>}
-   <span className="chart-count"><b>{units.length}</b> {units.length===1?noun.replace(/s$/,''):noun} plotted{built.excluded?<> · {built.excluded} left out{built.abstained?` (${built.abstained} insufficient knowledge)`:''}</>:null}{view==='time'&&dated.length>0&&onSaveYears?<> · <button type="button" className="chart-link" onClick={()=>setReview('year')}>Review years</button></>:null}{view==='groups'&&groupNames.length>1&&onSaveGroups?<> · <button type="button" className="chart-link" onClick={()=>setReview('group')}>Edit groups</button></>:null}</span>
+   <span className="chart-count"><b>{units.length}</b> {units.length===1?noun.replace(/s$/,''):noun} plotted{built.excluded?<> · {built.excluded} left out{built.abstained?` (${built.abstained} insufficient knowledge)`:''}</>:null}{view==='time'&&dated.length>0&&onSaveYears?<> · <button type="button" className="chart-link" onClick={()=>setReview('year')}>Review years</button></>:null}{view==='groups'&&groupNames.length>1&&onSaveGroups&&!from?<> · <button type="button" className="chart-link" onClick={()=>setReview('group')}>Edit groups</button></>:null}</span>
   </div>
   {settings.count>1&&<div className="chart-notice" role="note"><p><strong>These results come from {settings.count} different settings.</strong> {settings.changed.length?`What changed: ${settings.changed.join(', ')}.`:''} The scores may not be comparable.</p><label><input type="checkbox" checked={latestOnly} onChange={e=>setLatestOnly(e.target.checked)}/> Chart only the latest settings ({settings.latestCount} {noun})</label></div>}
   {built.combinable&&<div className="chart-count-choice"><span>Count</span><Segmented label="How to count" value={combine?'one':'each'} onChange={v=>setCombine(v==='one')} options={built.hasChunks?[{value:'one',label:'One value per document'},{value:'each',label:'Each chunk'}]:[{value:'one',label:`One value per ${noun.replace(/s$/,'')}`},{value:'each',label:'Each run'}]}/><small>{combine?(built.hasChunks?`Chunks of the same document are combined (${kind==='scale'?'average':'most common answer; a tie is shown as “No majority (tie)”'}).`:`Runs of the same ${noun.replace(/s$/,'')} are combined (${kind==='scale'?'average':'most common answer; a tie is shown as “No majority (tie)”'}).`):'Every result counts on its own, so repeated texts weigh more.'}</small></div>}
@@ -186,6 +196,7 @@ function ChartBody({rows,scope,subjectLabel,onInspect,onSaveYears,onSaveGroups}:
    {timeView==='dots'?<label className="chart-check"><input type="checkbox" checked={trend} onChange={e=>setTrend(e.target.checked)}/> Show trend line</label>:
     <label className="chart-check">Periods of <select value={periodChoice||suggestedPeriodLength(dated.map(u=>u.year!))} onChange={e=>setPeriodChoice(Number(e.target.value))}>{periodLengths.map(l=><option key={l} value={l}>{l} years</option>)}</select></label>}
   </div>}
+  {view==='groups'&&details.length>0&&kind!=='text'&&<div className="chart-options"><label className="chart-check">Groups from <select value={from} onChange={e=>{setGroupsFrom(e.target.value);setShowTable(false);}}>{details.map(d=><option key={d} value={d}>{d}</option>)}<option value="">File names or your own groups</option></select></label></div>}
   {view!=='list'&&stats.length>0&&!empty&&<Stats items={stats}/>}
   {view==='list'?<RankedList units={ranked} page={safeList} pages={listPages} onPage={setListPage} query={query} onQuery={q=>{setQuery(q);setListPage(0);}} order={order} onOrder={setOrder} scale={scale} kind={kind} noun={noun} onInspect={onInspect} explanation={unit=>unit.explanation||byId.get(unit.ids[0])?.explanation||''}/>:<>
    <div className="chart-plot" ref={plotRef}>{empty||(figure&&<div className="chart-svg" onClick={event=>select(event.target)} onKeyDown={event=>{if((event.key==='Enter'||event.key===' ')&&(event.target as Element).closest('[data-pick]')){event.preventDefault();select(event.target);}else if(event.key==='Escape'&&picked!==null){event.preventDefault();event.stopPropagation();setPicked(null);}}} dangerouslySetInnerHTML={{__html:figure.svg}}/>)}</div>
@@ -222,13 +233,13 @@ function DataTable({units,showYear,showGroup,label,noun}:{units:Unit[];showYear:
   {rows.length>500&&<p className="chart-note">The first 500 rows are shown. Use Download Excel for all results.</p>}</div>;
 }
 
-function autoCaption({field,units,kind,scale,view,trend,rows,noun,period,groups}:{field:Field;units:Unit[];kind:string;scale?:Scale;view:Tab;trend:boolean;rows:ChartSourceRow[];noun:string;period:number;groups:string[]}){
+function autoCaption({field,units,kind,scale,view,trend,rows,noun,period,groups,groupBy}:{field:Field;units:Unit[];kind:string;scale?:Scale;view:Tab;trend:boolean;rows:ChartSourceRow[];noun:string;period:number;groups:string[];groupBy?:string}){
  const models=Array.from(new Set(rows.map(r=>r.model).filter(Boolean))) as string[];
  const efforts=Array.from(new Set(rows.map(r=>r.effort).filter(Boolean))) as string[];
  const days=rows.map(r=>(r.time||r.startedAt||'').slice(0,10)).filter(Boolean).sort();
  const parts:string[]=[];
  const count=view==='time'?units.filter(u=>u.year!==undefined).length:view==='groups'?units.filter(u=>u.group!==undefined).length:units.length;
- parts.push(`${field.label} for ${count} ${noun}${view==='time'?', by year':view==='groups'?` in ${groups.length} groups (${groups.join(', ')})`:''}.`);
+ parts.push(`${field.label} for ${count} ${noun}${view==='time'?', by year':view==='groups'?` in ${groups.length} groups${groupBy?` by ${groupBy}`:''} (${groups.join(', ')})`:''}.`);
  if(scale)parts.push(`Scale ${scaleLabel(scale,scale.min)}${scale.lowLabel?` (${scale.lowLabel})`:''} to ${scaleLabel(scale,scale.max)}${scale.highLabel?` (${scale.highLabel})`:''}.`);
  if(models.length)parts.push(`Annotated by ${models.join(', ')}${efforts.length===1?` (${efforts[0]} reasoning effort)`:''}${days.length?`, ${days[0]===days[days.length-1]?days[0]:`${days[0]} to ${days[days.length-1]}`}`:''}.`);
  if(view==='time'&&trend)parts.push('Line: smoothed average.');

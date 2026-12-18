@@ -49,7 +49,7 @@ const source=file=>fs.readFileSync(path.join(root,file),'utf8');
 
  // #14. A scale set by hand is stored per study, workspace, and field.
  assert.match(source('components/results-chart-dialog.tsx'),/scaleKey=JSON\.stringify\(\[scope\?\?'',subjectLabel,field\.label\]\)/);
- assert.match(source('app/page.tsx'),/<ResultsChart rows=\{rows\} scope=\{studyName\|\|''\}/);
+ assert.match(source('app/page.tsx'),/<ResultsChart rows=\{research\?rows:detailed\} scope=\{studyName\|\|''\}/);
  assert.match(source('components/model-knowledge.tsx'),/<ResultsChart rows=\{viewItems\} scope=\{studyName\|\|''\}/);
 
  // #15. The review list is ordered by the suggestions only, so typing a year does not move the row.
