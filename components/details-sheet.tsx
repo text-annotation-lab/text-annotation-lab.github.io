@@ -3,15 +3,16 @@
 // The Lab finds the column that names the texts and the worksheet that matches them; every other column with
 // values becomes a detail (a metadata column, as in research mode). The results chart can compare groups and
 // show years by them, and Download Excel lists them. A sheet with the texts' file names can be downloaded to
-// fill in.
+// fill in. The Workspace shows one quiet link (most students need no details); its window explains them.
 import {useRef,useState} from 'react';
-import {Popover,PopoverContent,PopoverTrigger} from '@/components/ui/popover';
+import {Button} from '@/components/ui/button';
+import {Dialog,DialogContent,DialogDescription,DialogTitle} from '@/components/ui/dialog';
 import {applySheet,columnIndex,guessKeyColumn,matchRows,removeColumn,resultsFileColumns,validColumnName,type CellRow,type Column,type Role,type Sheet} from '@/lib/research/columns';
 import {SPREADSHEET_ACCEPT,parseSpreadsheet} from '@/lib/research/parse-table';
 import {askThen} from '@/lib/ask';
 import {textDetails} from '@/lib/text-details';
 
-type Props={rows:CellRow[];columns:Column[];disabled?:boolean;onApply:(rows:CellRow[],columns:Column[],message:string)=>void;onMessage:(message:string)=>void};
+type Props={rows:CellRow[];columns:Column[];disabled?:boolean;onApply:(rows:CellRow[],columns:Column[],message:string)=>void};
 const plural=(n:number,unit:string)=>`${n.toLocaleString('en-US')} ${unit}${n===1?'':'s'}`;
 const list=(names:string[],limit=3)=>names.slice(0,limit).map(name=>`“${name}”`).join(', ')+(names.length>limit?`, and ${names.length-limit} more`:'');
 const and=(names:string[])=>names.length<2?names.join(''):names.length===2?names.join(' and '):`${names.slice(0,-1).join(', ')}, and ${names[names.length-1]}`;
@@ -33,27 +34,30 @@ async function bestSheet(file:File,rows:CellRow[]){
  return best;
 }
 
-export function TextDetails({rows,columns,disabled,onApply,onMessage}:Props){
- const input=useRef<HTMLInputElement>(null),[busy,setBusy]=useState(false);
+export function TextDetails({rows,columns,disabled,onApply}:Props){
+ const input=useRef<HTMLInputElement>(null),[busy,setBusy]=useState(false),[open,setOpen]=useState(false),[problem,setProblem]=useState('');
+ // A problem with the chosen sheet is shown in the window, which stays open; a sheet that was added closes it.
+ const fail=setProblem;
  const details=columns.filter(column=>column.role==='meta'),names=details.map(column=>column.name);
  const withDetails=rows.filter(row=>textDetails(row,columns).length).length;
  async function add(file:File|undefined){
   if(!file)return;
-  setBusy(true);
+  setBusy(true);setProblem('');
   try{
    const {sheet,key,matched}=await bestSheet(file,rows);
-   if(!sheet.header.length||!sheet.rows.length)return onMessage('This spreadsheet has no rows below its first row. Put the column names in the first row and one text per row below it.');
-   if(resultsFileColumns(sheet.header).length)return onMessage('This is a results workbook from the Lab. Add a spreadsheet of details about your texts instead, such as a year or speaker for each file.');
-   if(!matched)return onMessage(`No row of “${file.name}” names one of your texts. One column must hold the file names, such as 1961_Kennedy.txt (with or without .txt).`);
+   if(!sheet.header.length||!sheet.rows.length)return fail('This spreadsheet has no rows below its first row. Put the column names in the first row and one text per row below it.');
+   if(resultsFileColumns(sheet.header).length)return fail('This is a results workbook from the Lab. Add a spreadsheet of details about your texts instead, such as a year or speaker for each file.');
+   if(!matched)return fail(`No row of “${file.name}” names one of your texts. One column must hold the file names, such as 1961_Kennedy.txt (with or without .txt).`);
    // Every other column that holds a value becomes a detail; a column of human labels from research mode stays one.
    const roles:Role[]=sheet.header.map((header,i)=>{
     if(i===key||!validColumnName(header)||!sheet.rows.some(row=>row[i]?.trim()))return '';
     const at=columnIndex(columns,header);return at>=0&&columns[at].role==='label'?'':'meta';
    });
    const added=sheet.header.filter((_,i)=>roles[i]);
-   if(!added.length)return onMessage(`“${file.name}” holds only the file names. Add columns with details, such as year or speaker, and fill them in.`);
+   if(!added.length)return fail(`“${file.name}” holds only the file names. Add columns with details, such as year or speaker, and fill them in.`);
    const result=applySheet(rows,columns,sheet,key,roles);
-   if(result.conflicts.length)return onMessage(`Nothing was added: ${result.conflicts.length===1?'one text is':`${result.conflicts.length.toLocaleString('en-US')} texts are`} listed more than once with different details (${list(result.conflicts)}). Keep one row per text.`);
+   if(result.conflicts.length)return fail(`Nothing was added: ${result.conflicts.length===1?'one text is':`${result.conflicts.length.toLocaleString('en-US')} texts are`} listed more than once with different details (${list(result.conflicts)}). Keep one row per text.`);
+   setOpen(false);
    onApply(result.docs,result.columns,[
     `Details added: ${some(added)}, for ${result.matched.toLocaleString('en-US')} of ${plural(rows.length,'text')}.`,
     // A corpus's sheet lists every text of the corpus; a few rows that match nothing are more likely typos.
@@ -61,7 +65,7 @@ export function TextDetails({rows,columns,disabled,onApply,onMessage}:Props){
     result.ambiguous.length?`${plural(result.ambiguous.length,'row')} matched more than one text and ${result.ambiguous.length===1?'was':'were'} skipped: ${list(result.ambiguous)}.`:'',
     result.changed?`${plural(result.changed,'earlier value')} replaced.`:'',
    ].filter(Boolean).join(' '));
-  }catch(problem){onMessage(problem instanceof Error?problem.message:'This spreadsheet could not be read.');}
+  }catch(error){fail(error instanceof Error?error.message:'This spreadsheet could not be read.');}
   finally{setBusy(false);}
  }
  function remove(){
@@ -86,18 +90,24 @@ export function TextDetails({rows,columns,disabled,onApply,onMessage}:Props){
    sheet.getRow(1).font={bold:true};sheet.views=[{state:'frozen',ySplit:1}];
    const buffer=await workbook.xlsx.writeBuffer(),url=URL.createObjectURL(new Blob([buffer],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
    const a=document.createElement('a');a.href=url;a.download='text-details.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
-  }catch{onMessage('Could not prepare the spreadsheet. Please try again.');}
+  }catch{fail('Could not prepare the spreadsheet. Please try again.');}
   finally{setBusy(false);}
  }
+ const choose=<input ref={input} type="file" hidden accept={SPREADSHEET_ACCEPT} aria-label="Choose a spreadsheet of details" onChange={event=>{const file=event.target.files?.[0];event.target.value='';void add(file);}}/>;
+ const show=()=>{setProblem('');setOpen(true);};
  return <div className="text-details">
-  <input ref={input} type="file" hidden accept={SPREADSHEET_ACCEPT} aria-label="Choose a spreadsheet of details" onChange={event=>{const file=event.target.files?.[0];event.target.value='';void add(file);}}/>
-  <button type="button" className="textbutton" disabled={disabled||busy||!rows.length} onClick={()=>input.current?.click()}>{busy?'Reading spreadsheet…':names.length?'Add more details from a spreadsheet…':'Add details from a spreadsheet…'}</button>
-  <button type="button" className="textbutton" disabled={disabled||busy||!rows.length} onClick={()=>void template()}>Download a sheet with your file names</button>
-  <Popover><PopoverTrigger asChild><button type="button" className="setting-info" aria-label="About details from a spreadsheet">i</button></PopoverTrigger><PopoverContent align="start" sideOffset={6} className="setting-info-text">
-   <p>Details are facts about each text, such as its year, speaker, or newspaper. Add them from an Excel or CSV file with one row per text: one column with the file names (with or without .txt), and one column per detail, with its name in the first row.</p>
-   <p>“Download a sheet with your file names” gives you that file with your texts already listed. Fill it in and add it here.</p>
-   <p>In Chart results, Compare groups can use any detail with 2 to 8 different values, and Over time uses a column named year or date. Download Excel lists the details beside the results. The model never sees them.</p>
-  </PopoverContent></Popover>
-  {names.length>0&&<p className="hint text-details-line">Details: {some(names)} ({withDetails.toLocaleString('en-US')} of {plural(rows.length,'text')}) · <button type="button" className="textbutton" disabled={disabled||busy} onClick={remove}>Remove</button></p>}
+  {names.length?<p className="hint text-details-line">Details: {some(names)} ({withDetails.toLocaleString('en-US')} of {plural(rows.length,'text')}) · <button type="button" className="textbutton" disabled={disabled} onClick={show}>Change</button> · <button type="button" className="textbutton" disabled={disabled} onClick={remove}>Remove</button></p>
+   :<button type="button" className="textbutton" disabled={disabled||!rows.length} onClick={show}>Add details (optional)…</button>}
+  {open&&<Dialog open onOpenChange={next=>{if(!next&&!busy)setOpen(false);}}>
+   <DialogContent className="research-dialog text-details-dialog">
+    <DialogTitle>Add details about your texts</DialogTitle>
+    <DialogDescription>Details are facts about each text, such as its year, speaker, or newspaper. With them, Chart results can compare groups (such as campaign and office speeches) and show change over time, and Download Excel lists them beside the results. The model never sees them.</DialogDescription>
+    <p>Use an Excel or CSV file with one row per text: one column with the file names (with or without .txt), and one column per detail, with its name in the first row. The Lab finds the column of file names itself.</p>
+    <p>No such file yet? Download one with your texts already listed, fill it in, and add it here.</p>
+    {choose}
+    {problem&&<p className="message" role="alert">{problem}</p>}
+    <div className="research-dialog-actions"><Button type="button" disabled={disabled||busy} onClick={()=>input.current?.click()}>{busy?'Reading…':'Choose spreadsheet…'}</Button><Button type="button" variant="outline" disabled={disabled||busy} onClick={()=>void template()}>Download a sheet with your file names</Button></div>
+   </DialogContent>
+  </Dialog>}
  </div>;
 }
