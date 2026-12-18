@@ -76,7 +76,7 @@ const good=(extra={})=>({id:'test-response',choices:[{finish_reason:'stop',messa
  const diagnosticCases=[
   [{metadata:{provider_name:'Anthropic',error_type:'rate_limit_exceeded',provider_code:'rate_limited'}},/Anthropic provider reports a temporary rate limit/],
   [{metadata:{provider_name:'OpenAI',raw:JSON.stringify({error:{code:'rate_limit_exceeded',message:'SECRET tokens per minute'}})}},/OpenAI provider reports a tokens-per-minute limit/],
-  [{metadata:{provider_name:'Google AI Studio',raw:{error:{status:'RESOURCE_EXHAUSTED',message:'SECRET requests per minute',details:[{retryDelay:'30s'}]}}}},/requests-per-minute limit.*Suggested wait: 30s/],
+  [{metadata:{provider_name:'Google AI Studio',raw:{error:{status:'RESOURCE_EXHAUSTED',message:'SECRET requests per minute',details:[{retryDelay:'30s'}]}}}},/requests-per-minute limit.*Suggested wait: 30 seconds/],
   [{metadata:{raw:'SECRET model is temporarily rate-limited upstream. Please retry shortly.'}},/temporary rate limit/],
   [{metadata:{raw:JSON.stringify({error:{code:'rate_limit_exceeded',message:'SECRET requests per day'}})}},/daily request or token limit/],
   [{metadata:{provider_name:'OpenAI',raw:JSON.stringify({error:{code:'insufficient_quota',message:'SECRET'}})}},/upstream account quota or credit limit/],

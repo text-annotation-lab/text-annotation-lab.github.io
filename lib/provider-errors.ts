@@ -90,11 +90,17 @@ export function providerError(provider:Provider,status:number,body:unknown,heade
  if(status===429||status===503||status===529){
   const raw=headers?.get('retry-after');
   const delay=details.find((d:any)=>typeof d?.retryDelay==='string')?.retryDelay;
-  if(raw&&/^\d+(?:\.\d+)?$/.test(raw.trim()))wait=` Wait at least ${Math.ceil(Number(raw))} seconds, as suggested by the provider.`;
+  if(raw&&/^\d+(?:\.\d+)?$/.test(raw.trim())){const seconds=Number(raw);wait=` Wait ${seconds<120?'at least ':''}${waitWords(seconds)}, as suggested by the provider.`;}
   else if(raw&&Number.isFinite(Date.parse(raw)))wait=` Provider’s suggested retry time: ${new Date(raw).toISOString()}.`;
-  else if(typeof delay==='string'&&/^\d+(?:\.\d+)?s$/.test(delay))wait=` Suggested wait: ${delay}.`;
+  else if(typeof delay==='string'&&/^\d+(?:\.\d+)?s$/.test(delay))wait=` Suggested wait: ${waitWords(Number(delay.slice(0,-1)))}.`;
  }
  return `${message}${wait} (HTTP ${status}.)`;
+}
+// A provider's wait in words: seconds while short, then minutes or hours (a daily quota can name 50,000 seconds).
+export function waitWords(seconds:number):string{
+ if(seconds<120){const n=Math.max(1,Math.ceil(seconds));return `${n} ${n===1?'second':'seconds'}`;}
+ if(seconds<5400)return `about ${Math.round(seconds/60)} minutes`;
+ return `about ${Math.round(seconds/3600)} hours`;
 }
 // The wait a provider names, in milliseconds: its Retry-After header (often not readable from a browser), a
 // retryDelay detail (Gemini), or a phrase such as "try again in 1.2s" in its message. Only the number is read.

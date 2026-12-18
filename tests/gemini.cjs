@@ -39,7 +39,7 @@ const opaque=request();opaque.headers.set('authorization','Bearer fake.key+with/
 const spaced=request();spaced.headers.set('authorization','Bearer fake key');assert.equal((await route.POST(spaced)).status,401);
 const missing=request();missing.headers.delete('authorization');assert.equal((await route.POST(missing)).status,401);
 const before=calls.length;r=await route.POST(request('gemini','gpt-5.6-luna'));assert.equal(r.status,400);assert.equal(calls.length,before);
-mock=async()=>Response.json({error:{details:[{retryDelay:'30s'}]}},{status:429});r=await route.POST(request());assert.equal(r.status,429);assert.match((await r.json()).error,/30s/);
+mock=async()=>Response.json({error:{details:[{retryDelay:'30s'}]}},{status:429});r=await route.POST(request());assert.equal(r.status,429);assert.match((await r.json()).error,/30 seconds/);
 mock=async()=>Response.json({candidates:[{finishReason:'MAX_TOKENS'}]});assert.equal((await route.POST(request())).status,422);
 mock=async()=>Response.json({candidates:[{finishReason:'STOP',content:{parts:[{text:'not json'}]}}]});assert.equal((await route.POST(request())).status,422);
 mock=async()=>{throw Error('network')};assert.equal((await route.POST(request())).status,502);
