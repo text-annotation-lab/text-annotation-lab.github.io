@@ -11,6 +11,11 @@ function load(file){const filename=path.join(root,file);if(cache.has(filename))r
  const errors=load('lib/provider-errors.ts'),route=load('app/api/annotate/route.ts'),providers=load('lib/providers.ts'),feedback=load('lib/annotation-feedback.ts');
  const {retryWait,providerFailure,providerError,MAX_AUTOMATIC_WAIT_MS}=errors;
  assert.equal(MAX_AUTOMATIC_WAIT_MS,120000);
+ // The wait a provider suggests reads in seconds, minutes, or hours (a Gemini daily quota names about 15 hours).
+ const {waitWords}=errors;
+ assert.equal(waitWords(1),'1 second');assert.equal(waitWords(30),'30 seconds');assert.equal(waitWords(12.2),'13 seconds');
+ assert.equal(waitWords(600),'about 10 minutes');assert.equal(waitWords(53632),'about 15 hours');
+ assert.match(providerError('gemini',429,{error:{status:'RESOURCE_EXHAUSTED',message:'quota',details:[{retryDelay:'53632s'}]}}),/Suggested wait: about 15 hours\./);
  const all=['openai','anthropic','gemini','openrouter'];
 
  // --- Which failures may be sent again ----------------------------------------------------
