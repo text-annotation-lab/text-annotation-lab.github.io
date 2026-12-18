@@ -430,10 +430,11 @@ function StudyWorkspace({studyId='current',studyName,studyControls,onStudyReady,
   const runId=newId(),runStartedAt=new Date().toISOString(),runSize=all?eligible.reduce((n,r)=>n+(r.status==='pending'?times:missingRepeats(r).length),0):times;
   // The progress line counts the texts of this run only.
   if(eligible.length)setRunTexts((all?eligible:eligible.slice(0,1)).map(r=>r.id));
-  // Texts annotated with an unchanged setup join the latest run; a changed setup starts the next one.
+  // Texts annotated with an unchanged setup join the latest run; a changed setup, or a latest run whose texts were
+  // all deleted, starts the next one.
   let runNo:number|undefined;
   if(retryOf)runNo=retryOf.number;
-  else if(eligible.length){const begun=beginRun(latest.current,runsNow.current,setupNow,newRun,runStartedAt,new Set((all?eligible:eligible.slice(0,1)).map(r=>r.id))),begunRuns=research?addScope(begun.runs,begun.number,scope||(all?'':`One text: ${eligible[0].name}`)):begun.runs;latest.current=begun.docs;runsNow.current=begunRuns;setDocs(begun.docs);setRuns(begunRuns);runNo=begun.number;}
+  else if(eligible.length){const begun=beginRun(latest.current,runsNow.current,setupNow,newRun,runStartedAt,new Set((all?eligible:eligible.slice(0,1)).map(r=>r.id)),removedNow.current),begunRuns=research?addScope(begun.runs,begun.number,scope||(all?'':`One text: ${eligible[0].name}`)):begun.runs;latest.current=begun.docs;runsNow.current=begunRuns;setDocs(begun.docs);setRuns(begunRuns);runNo=begun.number;}
   // The values for the prompt's placeholders: in a retry, those the run sent (sentInserts), else today's.
   const valuesOf=(d:Doc)=>(retryOf&&sentInserts(d,retryOf.number,insertNames.length))||insertValues(insertNames,d,columns,idOf(d));
   let claimed=0,failed=false;const recorded=recorder(false,retryOf?.use,valuesOf);
@@ -540,7 +541,7 @@ function StudyWorkspace({studyId='current',studyName,studyControls,onStudyReady,
   const createdAt=new Date().toISOString();
   const resumes=(d:Doc)=>Boolean(resume?.has(d.id))&&incomplete(d)&&repeatsOf(d)===times;
   const candidates=latest.current.filter(d=>(d.status==='pending'||resumes(d))&&(!only||only.has(d.id)));if(!candidates.length)return;
-  const began=beginRun(latest.current,runsNow.current,setupNow,newRun,createdAt,new Set(candidates.map(d=>d.id))),begun=research?{...began,runs:addScope(began.runs,began.number,scope)}:began;
+  const began=beginRun(latest.current,runsNow.current,setupNow,newRun,createdAt,new Set(candidates.map(d=>d.id)),removedNow.current),begun=research?{...began,runs:addScope(began.runs,began.number,scope)}:began;
   // A text of the latest run gets its missing annotations only when the batch joins that run.
   const pending=candidates.filter(d=>d.status==='pending'||d.runNo===begun.number);if(!pending.length)return;
   // Which annotations each text gets: 0 for a text's single annotation; else all of them, or the missing ones.
