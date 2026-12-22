@@ -456,3 +456,9 @@ details:not(.corpus-detail)[open]>summary::before{transform:rotate(45deg);margin
 details>summary:has(>h3){display:flex;align-items:center}
 @media(prefers-reduced-motion:reduce){details>summary::before,.corpus-detail>summary:after{transition:none}}
 @media(max-width:780px){.reading-panel h2,.knowledge-intro h2{font-size:28px}.reading-panel h2.mt-8{font-size:22px}.side-notes{grid-template-columns:1fr;gap:18px;padding:18px}.reading-panel article.paper{grid-template-columns:1fr}.paper-year{grid-row:auto;font-size:18px;margin-bottom:2px}.provider-docs th{width:auto;display:block;padding-bottom:0;border:0}.provider-docs td{display:flex;flex-wrap:wrap;gap:6px 18px}.provider-docs td a{margin-right:0}.provider-docs tr{display:block;border-bottom:1px solid #edf1f6}.about-citation-row .about-citation{padding-right:20px}.copy-citation{position:static;transform:none;margin-top:10px}}
+/* The selected text's details open under its row (wide research tables scroll; the details stay in view) */
+.results [data-slot=table-container]{container-type:inline-size}
+.results tr.detail-row,.results tr.detail-row:hover{background:transparent}
+.results tr.detail-row>td{padding:0;white-space:normal;vertical-align:top}
+.detail.detail-inline{position:sticky;left:0;width:100cqw;max-width:100%;margin:0 0 18px;border-radius:0 0 5px 5px}
+.detail.detail-inline>.research-steps{display:flex;width:fit-content;margin:-4px 0 6px 0}.detail.detail-inline{margin-bottom:12px}
