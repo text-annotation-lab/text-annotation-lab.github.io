@@ -4,7 +4,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const full=['none','low','medium','high','xhigh','max'],thinking=['low','medium','high','xhigh','max'],levels=['minimal','low','medium','high'];
 const contracts={
  openai:{'gpt-6-luna':full,'gpt-5.6-luna':full,'gpt-6.1-terra':full,'gpt-6.2-sol':thinking,'gpt-6.1-sol':thinking,'gpt-6-sol':full,'gpt-5.6-terra':full,'gpt-5.6-sol':full,'gpt-6.2-astra':thinking,'gpt-6-astra':thinking},
- anthropic:{'claude-haiku-5-5':thinking,'claude-haiku-4-5-20251001':['off','1024','4096','8192'],'claude-sonnet-5-5':thinking,'claude-opus-5-5':thinking,'claude-fable-5-2':thinking},
+ anthropic:{'claude-haiku-5-5':thinking,'claude-haiku-4-5-20251001':['off','1024','4096','8192'],'claude-sonnet-5-6':thinking,'claude-sonnet-5-5':thinking,'claude-opus-5-6':thinking,'claude-opus-5-5':thinking,'claude-fable-5-2':thinking},
  gemini:{'gemini-2.5-flash-lite':['off','dynamic','1024','4096','8192'],'gemini-3.1-flash-lite':levels,'gemini-3.5-flash-lite':levels,'gemini-3.8-flash':['low','medium','high'],'gemini-3.6-flash':levels,'gemini-4-hydrogen':['low','medium','high','xhigh'],'gemini-helium':['minimal','low','medium','high','xhigh'],'gemini-4-neon':['low','medium','high','xhigh'],'gemini-4-carbon':['low','medium','high'],'gemini-3.1-pro-preview':['low','medium','high']}
 };
 let calls=[],mock;const cache=new Map();

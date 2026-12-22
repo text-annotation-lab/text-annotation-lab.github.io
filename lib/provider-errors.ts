@@ -183,6 +183,8 @@ export function incompleteAnnotation(provider:Provider,reason:unknown){
  const label=names[provider],consoleName=consoles[provider];
  if(['length','max_tokens','max_output_tokens','MAX_TOKENS'].includes(String(reason)))return `${label} reached the output limit before completing the annotation. Try a shorter requested explanation, less reasoning where available, or smaller document chunks. Check ${consoleName} usage before retrying; tokens may have been charged.`;
  if(['refusal','content_filter','SAFETY','RECITATION','BLOCKLIST','PROHIBITED_CONTENT','SPII','IMAGE_SAFETY'].includes(String(reason)))return `${label} blocked or refused this response under its content rules. No usable annotation was returned. Review whether the material can be processed by this provider; repeating the same request may fail again. Check usage before retrying.`;
+ // Claude Opus 5.6 and Sonnet 5.6 say so when their answer never fit the answer format; sending it again can work.
+ if(reason==='schema_enforcement_failed')return `${label} could not fit its answer into the requested answer format. No usable annotation was returned. Retry this text; if it keeps failing, simplify the answer fields or the prompt. Check ${consoleName} usage before retrying; tokens may have been charged.`;
  return `${label} returned an incomplete response. No usable annotation was returned. Check ${consoleName} usage before retrying; tokens may have been charged.`;
 }
 export async function providerJson(response:Response){

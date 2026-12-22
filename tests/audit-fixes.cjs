@@ -26,6 +26,11 @@ function loadTs(file){const cache=loadTs.cache||(loadTs.cache=new Map());const {
  mock=async()=>Response.json({id:'msg_cut',model:'claude-sonnet-5-5',stop_reason:'max_tokens',content:[{type:'text',text:'{"score":"3","expl'}],usage:{input_tokens:10,output_tokens:5}});
  let out=await (await route.POST(recorded('claude-sonnet-5-5','anthropic','sk-ant-test'))).json();
  assert.equal(out.tokens,15);assert.equal(out.responseId,'msg_cut');assert.deepEqual(out.usage,{input_tokens:10,output_tokens:5});assert(out.error);
+ // Claude Opus 5.6 and Sonnet 5.6 can stop because the answer never fit the answer format: a failure of its own, with
+ // the tokens it cost.
+ mock=async()=>Response.json({id:'msg_misfit',model:'claude-sonnet-5-6',stop_reason:'schema_enforcement_failed',content:[{type:'text',text:'{"score":"3"}'}],usage:{input_tokens:10,output_tokens:5}});
+ const misfit=await route.POST(recorded('claude-sonnet-5-6','anthropic','sk-ant-test'));assert.equal(misfit.status,422);
+ out=await misfit.json();assert.equal(out.tokens,15);assert.equal(out.score,undefined);assert.match(out.error,/could not fit its answer into the requested answer format/);
  mock=async()=>Response.json({id:'resp_cut',status:'incomplete',incomplete_details:{reason:'max_output_tokens'},output:[{type:'message',content:[{type:'output_text',text:'{"score":"2"'}]}],usage:{input_tokens:10,output_tokens:5,total_tokens:15}});
  out=await (await route.POST(recorded('gpt-6-sol','openai','sk-test'))).json();
  assert.equal(out.tokens,15);assert.equal(out.responseId,'resp_cut');assert(out.error);
