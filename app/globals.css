@@ -84,7 +84,7 @@ footer .contact-link{display:block;font-size:14px;margin-top:5px}
 /* Experimental extension: scoped styles; original workspace remains the default. */
 .study-tabs [data-slot=tabs-trigger].experimental-tab{margin-left:auto;position:relative;gap:7px}
 .experimental-tab::before{content:"";position:absolute;left:-5px;top:10px;bottom:10px;width:1px;background:#c9d5e2}
-.experimental-nav-label{font-size:10px;font-weight:400;line-height:1.2;color:inherit}
+.experimental-nav-label{display:inline-block;font-size:10px;font-weight:400;line-height:1.2;color:inherit}
 .experimental-badge{font-family:Arial,Helvetica,sans-serif;font-size:12px;font-weight:600;color:#fff;background:#003d73;border:1px solid #003d73;border-radius:5px;padding:4px 7px}
 .knowledge-intro{max-width:1440px;margin:0 auto 24px;padding:0 28px}
 .knowledge-intro h2{margin:0 0 8px;font-family:Georgia,'Times New Roman',serif;font-size:28px;font-weight:400;flex-wrap:wrap}
@@ -123,7 +123,7 @@ footer .contact-link{display:block;font-size:14px;margin-top:5px}
 .knowledge-item-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:18px}
 .knowledge-workspace summary:focus-visible,.knowledge-workspace input:focus-visible{outline:2px solid #003d73;outline-offset:3px}
 @media(max-width:1180px){.experimental-nav-label{display:none}}
-@media(max-width:780px){.study-tabs [data-slot=tabs-trigger].experimental-tab{flex-basis:100%;margin:6px 0 0;justify-content:flex-start;border-top:1px solid #dce2ec;border-radius:0;padding-top:12px}.experimental-tab::before{display:none}.experimental-nav-label{display:inline}.knowledge-intro{padding:0 16px}.knowledge-intro h2{font-size:25px}.knowledge-preview-table td{max-width:240px}.knowledge-fields>div{grid-template-columns:minmax(0,1fr)}.knowledge-fields dd{margin-top:-8px}}
+@media(max-width:780px){.study-tabs [data-slot=tabs-trigger].experimental-tab{flex-basis:100%;margin:6px 0 0;justify-content:flex-start;border-top:1px solid #dce2ec;border-radius:0;padding-top:12px}.experimental-tab::before{display:none}.experimental-nav-label{display:inline-block}.knowledge-intro{padding:0 16px}.knowledge-intro h2{font-size:25px}.knowledge-preview-table td{max-width:240px}.knowledge-fields>div{grid-template-columns:minmax(0,1fr)}.knowledge-fields dd{margin-top:-8px}}
 
 .processing-choice{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px}.processing-choice select{flex-shrink:0}.processing-choice label{margin:0;font-size:13px;color:#53657a}.processing-choice select{width:auto;max-width:100%;padding:7px 28px 7px 10px;border:1px solid #d7dfe9;border-radius:6px;background:white;color:#19334f;font:inherit;font-size:13px}.batch-explainer{margin:8px 0 0}.batch-status{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:16px 0;padding:14px 16px;border:1px solid #cad9e8;border-radius:8px;background:#f0f5fb}.batch-status strong,.batch-status span{display:block}.batch-status strong{font-size:14px}.batch-status span{font-size:13px;color:#607086;margin-top:3px}.batch-details{width:100%;font-size:13px}.batch-details summary{cursor:pointer;color:#003d73}.batch-details p{line-height:1.6;margin:10px 0}.batch-reference{overflow-wrap:anywhere;font-family:monospace}.batch-details .textbutton{margin-left:12px}.batch-details input{margin-bottom:10px}.status.queued{background:#e9eff8;color:#30557c}@media(max-width:600px){.processing-choice{align-items:flex-start}.processing-choice select{min-width:0;font-size:12px}.batch-status{padding:12px}.batch-details .textbutton{margin:10px 0 0;display:block}}
 
@@ -255,7 +255,7 @@ header{gap:24px}
 .study-menu-trigger,.study-controls .study-menu-trigger{max-width:420px}.active-study-name{max-width:none;flex:0 1 auto;min-width:0}
 @media(max-width:780px){.study-tabs{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;gap:2px;padding-right:32px;-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent)}.study-tabs::-webkit-scrollbar{display:none}.study-tabs [data-slot=tabs-trigger]{flex:0 0 auto;white-space:nowrap}.study-tabs [data-slot=tabs-trigger].experimental-tab{flex-basis:auto;margin:0 0 0 12px;border-top:0;padding-top:10px}.experimental-tab::before{display:block;left:-7px}.experimental-nav-label{display:none}}
 @media(max-width:600px){.study-controls .study-menu-trigger{max-width:none}}
-@media(min-width:1350px) and (max-width:1439px){.study-tabs:has(.start-hint) [data-slot=tabs-trigger]{padding-left:13px;padding-right:13px}}
+@media(min-width:1350px){.study-tabs:has(.start-hint) [data-slot=tabs-trigger]{padding-left:13px;padding-right:13px}}
 .intro-video{margin:24px 0 8px}.intro-video video{display:block;width:100%;aspect-ratio:16/9;background:#0f2238;border-radius:12px}.intro-video figcaption{font-size:14px;color:#5f6d85;margin-top:8px}
 /* Keep the autosave status a fixed width so the Studies button never shifts while a run saves. */
 .header-study-actions .saved svg{flex-shrink:0}
@@ -392,3 +392,67 @@ textarea::-webkit-scrollbar-corner,textarea::-webkit-resizer{background:transpar
 .result-pages.with-lead:has(.cost-panel){align-items:flex-start}
 .result-pages.with-lead+.results{margin-top:6px}
 .text-details{margin-top:8px}.text-details-line{margin:0}.text-details-dialog p{font-size:14px;line-height:1.6;color:#33435a;margin:0}.detail .text-details-of{margin:-8px 0 12px}.detail details.text-details-of{font-size:13px;color:#5f6d85}.detail details.text-details-of summary{cursor:pointer;color:#003d73}.text-details-of dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:3px 14px;margin:8px 0 0}.text-details-of dl div{display:contents}.text-details-of dt{font-weight:600;color:#435674}.text-details-of dd{margin:0;overflow-wrap:anywhere}
+
+/* Design review, December 22, 2026 */
+/* The "Experimental" label is an inline block so the active tab's underline stays under the tab name only (above). */
+/* Page titles and Get started's sections */
+.reading-panel h2,.knowledge-intro h2{font-size:34px;line-height:1.2;letter-spacing:-.2px}
+.reading-panel h2.mt-8{font-size:24px;margin-top:44px;padding-top:28px;border-top:1px solid #dce2ec}
+.reading-panel .reading-lead{font-size:18px;line-height:1.6;color:#33465c}
+ol.step-list{list-style:none;padding-left:0;counter-reset:step}
+ol.step-list>li{counter-increment:step;position:relative;padding-left:46px;margin-left:0}
+ol.step-list>li::before{content:counter(step,decimal-leading-zero);position:absolute;left:0;top:2px;background:#e8f1f8;color:#003d73;padding:5px 7px;border-radius:5px;font-size:12px;font-weight:700;line-height:1.2}
+.side-notes{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin:36px 0 24px;padding:22px 24px;background:#f4f7fb;border:1px solid #dce4ed;border-radius:12px}
+.side-notes h3{font-size:15px;margin:0 0 8px}
+.side-notes p{font-size:14.5px;line-height:1.65;margin:0;color:#33465c}
+/* Corpus examples */
+.corpus-card strong{font-size:15px;color:#29445e}
+.corpus-card-question{font-family:Georgia,'Times New Roman',serif;font-size:18px;line-height:1.45;color:#14263d;margin:12px 0 18px}
+.corpus-detail>summary{display:grid;grid-template-columns:56px minmax(0,1fr);column-gap:16px;align-items:center}
+.corpus-thumb{grid-row:1/3;width:56px;height:56px;border-radius:8px;object-fit:cover;border:1px solid #dbe4ee;background:#e9eff6}
+.corpus-detail>summary h3,.corpus-detail>summary>span{grid-column:2}
+/* Further resources */
+.provider-docs table{width:100%;border-collapse:collapse;margin-top:6px;font-size:15px}
+.provider-docs th{text-align:left;font-weight:400;color:#33465c;width:34%;padding:11px 12px 11px 0;border-bottom:1px solid #edf1f6;vertical-align:top}
+.provider-docs td{padding:11px 0;border-bottom:1px solid #edf1f6}
+.provider-docs td a{margin-right:18px;white-space:nowrap}
+.reading-panel article.paper{display:grid;grid-template-columns:72px minmax(0,1fr);column-gap:20px;padding:20px 0;margin-top:0}
+.paper-year{grid-row:1/4;font-family:Georgia,'Times New Roman',serif;font-size:22px;line-height:1.2;color:#003d73;padding-top:2px}
+.reading-panel article.paper h3{font-family:Georgia,'Times New Roman',serif;font-weight:400;font-size:19px;line-height:1.4;margin:0}
+.reading-panel article.paper h3 a{color:#14263d;text-decoration:underline;text-decoration-color:#b9c7d8;text-decoration-thickness:1px;text-underline-offset:5px}
+.reading-panel article.paper h3 a:hover{text-decoration-color:#003d73}
+.reading-panel article.paper .reading-meta{margin:4px 0 8px}
+.reading-panel article.paper p:last-child{margin:0;font-size:15px;color:#33465c}
+.paper-tag{display:inline-block;margin-left:8px;padding:4px 7px;border-radius:4px;background:#edf1f6;color:#4e6178;font-family:Arial,Helvetica,sans-serif;font-size:11px;font-weight:700;line-height:1;letter-spacing:.04em;text-transform:uppercase;vertical-align:3px}
+.paper-tag.start{background:#f2b33d;color:#1b2942}
+/* Even space around section rules on reading pages */
+.reading-panel article{padding:32px 0 0;margin-top:18px}
+.reading-panel h3.reading-group{margin-top:18px;padding-top:32px}
+/* Prompting tips: the closing thesis */
+.tips-thesis{font-family:Georgia,'Times New Roman',serif;font-size:21px;line-height:1.5;color:#14263d;border-left:4px solid #f2b33d;padding:6px 0 6px 22px;margin:34px 0 30px;max-width:720px}
+/* About: Copy citation */
+.about-citation-row{position:relative}
+.about-citation-row .about-citation{padding-right:110px}
+.copy-citation{position:absolute;right:14px;top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;gap:6px;font-size:14px;color:#003d73;background:#fff;border:1px solid var(--control-edge,#7d8ea5);border-radius:7px;padding:7px 12px;cursor:pointer}
+.copy-citation:hover{background:#f3f7fb}
+.copy-citation:focus-visible{outline:2px solid #003d73;outline-offset:2px}
+/* Workspace: once every text is done, the run buttons go quiet; Clear sits at the right as text */
+.actions [data-slot=button].run-done:disabled{opacity:1;color:#97a3b3;background:#fff;border:1px solid #e0e6ee}
+.queue .actions>.clear-actions{margin-left:auto}
+.queue .actions:has(>.clear-actions) .export{margin-left:0}
+.clear-text{gap:14px}
+.clear-text .textbutton{font-size:14px;padding:5px 2px}
+.clear-text .textbutton.clear-workspace{color:#94494c;background:none;border:0}
+.clear-text .textbutton:disabled{color:#97a3b3;cursor:default}
+/* Study example figures */
+.study-example figure{max-width:none}
+.study-example figure.figure-window>a{border:1px solid #cfd9e5;border-radius:10px;overflow:hidden;box-shadow:0 10px 30px #0f2f5714,0 2px 6px #0f2f570d;background:#fff}
+.study-example figure.figure-window>a::before{content:"";display:block;height:24px;border-bottom:1px solid #dbe3ec;background:radial-gradient(circle at 14px 12px,#c9d4e0 4px,transparent 5px),radial-gradient(circle at 30px 12px,#c9d4e0 4px,transparent 5px),radial-gradient(circle at 46px 12px,#c9d4e0 4px,transparent 5px),#eef2f7}
+/* One disclosure arrow everywhere: the setup column's chevron */
+details>summary{list-style:none}
+details>summary::-webkit-details-marker{display:none}
+details:not(.corpus-detail)>summary::before{content:"";display:inline-block;flex:none;width:7px;height:7px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transition:transform .15s;margin:0 10px 2px 2px;transform:rotate(-45deg);vertical-align:middle}
+details:not(.corpus-detail)[open]>summary::before{transform:rotate(45deg);margin-bottom:5px}
+details>summary:has(>h3){display:flex;align-items:center}
+@media(prefers-reduced-motion:reduce){details>summary::before,.corpus-detail>summary:after{transition:none}}
+@media(max-width:780px){.reading-panel h2,.knowledge-intro h2{font-size:28px}.reading-panel h2.mt-8{font-size:22px}.side-notes{grid-template-columns:1fr;gap:18px;padding:18px}.reading-panel article.paper{grid-template-columns:1fr}.paper-year{grid-row:auto;font-size:18px;margin-bottom:2px}.provider-docs th{width:auto;display:block;padding-bottom:0;border:0}.provider-docs td{display:flex;flex-wrap:wrap;gap:6px 18px}.provider-docs td a{margin-right:0}.provider-docs tr{display:block;border-bottom:1px solid #edf1f6}.about-citation-row .about-citation{padding-right:20px}.copy-citation{position:static;transform:none;margin-top:10px}}
