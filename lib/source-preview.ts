@@ -13,3 +13,11 @@ export async function sourcePreview(file:File){
  }else text=await extractText(file);
  return {text:text.slice(0,SOURCE_PREVIEW_LIMIT),truncated:text.length>SOURCE_PREVIEW_LIMIT};
 }
+
+// One reading per file, shared by the source preview and the check of quoted passages.
+const previews=new WeakMap<File,Promise<{text:string;truncated:boolean}>>();
+export function cachedSourcePreview(file:File){
+ let pending=previews.get(file);
+ if(!pending){pending=sourcePreview(file);pending.catch(()=>previews.delete(file));previews.set(file,pending);}
+ return pending;
+}
