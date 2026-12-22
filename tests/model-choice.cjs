@@ -23,6 +23,9 @@ const read=file=>fs.readFileSync(path.join(root,file),'utf8');
  assert.equal(providers.selectedModel('openai','claude-opus-5-5',true),'gpt-6-luna','Not another provider’s model');
  assert.equal(providers.selectedModel('gemini','gemini-2.5-flash'),providers.defaultModel('gemini'),'A model the Lab no longer lists still gives way');
  assert.equal(providers.selectedModel('anthropic','claude-opus-5-5',true),'claude-opus-5-5');
+ for(const id of ['claude-sonnet-5-6','claude-opus-5-6']){assert.equal(providers.selectedModel('anthropic',id),id);assert.equal(providers.defaultEffort('anthropic',id),'medium',id+' starts at Anthropic’s own default');}
+ assert.deepEqual(['claude-sonnet-5-6','claude-opus-5-6','anthropic/claude-opus-5.6'].map(providers.modelLabel),['Claude Sonnet 5.6','Claude Opus 5.6','Anthropic · Claude Opus 5.6']);
+ for(const [id,input,output] of [['claude-sonnet-5-6',2,10],['claude-opus-5-6',4,20]])for(const [provider,name] of [['anthropic',id],['openrouter','anthropic/'+id.replace(/-(\d)-(\d)$/,'-$1.$2')]]){const price=load('lib/cost-estimate/pricing.ts').priceFor(provider,name);assert.deepEqual([price.input,price.output,price.cacheRead,price.tokenMultiplier],[input,output,.05,1.3],name);}
  assert(!providers.isListedModel('gemini','gemini-4-argon'));
  assert(providers.isListedModel('gemini','gemini-4-carbon'));
  assert.equal(providers.selectedModel('gemini','gemini-4-argon'),'gemini-4-argon','Opening a saved study never substitutes a model for Argon');
