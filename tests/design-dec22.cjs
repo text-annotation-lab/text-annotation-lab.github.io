@@ -31,9 +31,9 @@ const panels=source('components/teaching-panels.tsx');
 for(const c of collections)assert.match(panels,new RegExp(`<summary><CorpusThumb id="${c.id}"/><h3 id="corpus-${c.id}"[^>]*>[^<]+</h3><CorpusRowLine id="${c.id}"/></summary>`));
 assert.doesNotMatch(panels,/Notes &amp; download|Notes & download/);
 
-// --- Further resources: years in their own column, one table of provider pages ------------------------------------------
+// --- Further resources: years in their own column (no Start here tag), one table of provider pages ------------------------------------------
 assert.equal((panels.match(/<article className="paper"><span className="paper-year">\d{4}<\/span>/g)||[]).length,6);
-assert.equal((panels.match(/className="paper-tag start">Start here</g)||[]).length,1);
+assert.doesNotMatch(panels,/Start here<\/span>/,'Jens removed the Start here tag');
 assert.match(panels,/<article className="provider-docs">[\s\S]*?<th scope="row">Prompting guides<\/th>[\s\S]*?<th scope="row">Model overviews<\/th>/);
 assert.match(panels,/<p className="tips-thesis">AI annotations are measurements to be evaluated\./);
 
@@ -59,9 +59,22 @@ assert.match(page,/<ResultsChart rows=\{research\?rows:detailed\} scope=\{studyN
 assert.match(source('components/results-chart.tsx'),/variant=\{props\.lead\?'default':'outline'\}/);
 assert.match(page,/<div className="clear-actions clear-text">/);
 
+// --- Workspace: the selected text's details open under its row (both modes), or under the table when the row is not shown -
+assert.match(page,/import \{Fragment,/);
+assert.match(page,/const detailInline=Boolean\(current\)&&rows\.slice\(resultStart,resultStart\+100\)\.some\(d=>d\.id===current\?\.id\);/);
+assert.match(page,/\{current&&detailInline&&d\.id===current\.id&&<TableRow className="detail-row"><TableCell colSpan=\{tableColumns\}>\{detailPanel\(true\)\}<\/TableCell><\/TableRow>\}<\/Fragment>\)\}<\/TableBody>/);
+assert.match(page,/\{current&&!detailInline&&detailPanel\(false\)\}/);
+assert.ok(page.includes("{!inline&&<button type=\"button\" className=\"textbutton\" onClick={()=>{const row=document.getElementById('document-row-'+current.id);row?.focus();row?.scrollIntoView({block:'nearest'});}}>Back to selected row</button>}"),'Back to selected row only when the details sit under the table');
+assert.match(page,/<h3 className=\{inline\?'sr-only':undefined\}>\{current\.name\}<\/h3>/,'The name is not repeated on screen under its own row');
+// The column count of the details row matches the table header.
+const header=page.slice(page.indexOf('<div className="results"><Table><TableHeader>'),page.indexOf('</TableHeader>'));
+assert.equal((header.match(/<TableHead[ >]/g)||[]).length,7,'Header cells: check, Document, Status, Score, field names, Run, compare');
+assert.match(page,/const tableColumns=\(research\?1:0\)\+2\+\(tableFields\.showLegacy\?1:0\)\+tableFields\.names\.length\+\(research&&summaries\.length>0\?1:0\)\+\(compareSource\?1:0\);/);
+assert.match(css,/\.detail\.detail-inline\{position:sticky;left:0;width:100cqw;/);
+
 // --- About: the citation can be copied ----------------------------------------------------------------------------------
 const about=source('components/about.tsx');
 assert.match(about,/navigator\.clipboard\.writeText\(CITATION\)/);
 assert.match(about,/const CITATION='Kjeldgaard-Christiansen, Jens\. 2026\. Text Annotation Lab\. https:\/\/asca\.au\.dk\/annotation-lab\.'/);
 
-console.log('PASS: one-row tab bar, whole-name underline, real download sizes, Figure 1 size, Chart results lead, and reading page parts.');
+console.log('PASS: one-row tab bar, whole-name underline, real download sizes, Figure 1 size, Chart results lead, details under their row, and reading page parts.');
