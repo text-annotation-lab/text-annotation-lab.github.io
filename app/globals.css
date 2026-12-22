@@ -461,3 +461,15 @@ details>summary:has(>h3){display:flex;align-items:center}
 .results tr.detail-row>td{padding:0;white-space:normal;vertical-align:top}
 .detail.detail-inline{position:sticky;left:0;width:100cqw;max-width:100%;margin:0 0 18px;border-radius:0 0 5px 5px}
 .detail.detail-inline>.research-steps{display:flex;width:fit-content;margin:-4px 0 6px 0}.detail.detail-inline{margin-bottom:12px}
+
+/* Quoted evidence: a passage the model quotes is highlighted in the logo's amber when it is in the source text,
+   and underlined in red dots when it is not. */
+mark.evidence{color:inherit;background:linear-gradient(transparent 12%,#f2b33d80 12%,#f2b33d80 90%,transparent 90%);padding:0 2px;margin:0 -2px;border-radius:2px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.source-preview pre mark.evidence{background:linear-gradient(transparent 8%,#f2b33dcc 8%,#f2b33dcc 94%,transparent 94%)}
+.quote-missing{text-decoration:underline dotted #ab4732 2px;text-underline-offset:4px}
+.evidence-note{display:flex;align-items:baseline;gap:10px;font-size:14px;line-height:1.6;color:#3a4d68;margin:4px 0 14px!important}
+.evidence-note .textbutton{font-size:14px;padding:0}
+.evidence-key{flex-shrink:0;width:22px;height:10px;border-radius:2px;background:#f2b33d99;position:relative;top:1px}
+.evidence-note.missing{color:#8a3a2a}
+.evidence-note.missing .evidence-key{background:none;border-bottom:2px dotted #ab4732}
+@media (forced-colors:active){mark.evidence{background:Mark;color:MarkText}.evidence-key{background:Mark}}
