@@ -424,7 +424,6 @@ ol.step-list>li::before{content:counter(step,decimal-leading-zero);position:abso
 .reading-panel article.paper .reading-meta{margin:4px 0 8px}
 .reading-panel article.paper p:last-child{margin:0;font-size:15px;color:#33465c}
 .paper-tag{display:inline-block;margin-left:8px;padding:4px 7px;border-radius:4px;background:#edf1f6;color:#4e6178;font-family:Arial,Helvetica,sans-serif;font-size:11px;font-weight:700;line-height:1;letter-spacing:.04em;text-transform:uppercase;vertical-align:3px}
-.paper-tag.start{background:#f2b33d;color:#1b2942}
 /* Even space around section rules on reading pages */
 .reading-panel article{padding:32px 0 0;margin-top:18px}
 .reading-panel h3.reading-group{margin-top:18px;padding-top:32px}

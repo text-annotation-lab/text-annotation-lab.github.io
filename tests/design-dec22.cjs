@@ -31,9 +31,9 @@ const panels=source('components/teaching-panels.tsx');
 for(const c of collections)assert.match(panels,new RegExp(`<summary><CorpusThumb id="${c.id}"/><h3 id="corpus-${c.id}"[^>]*>[^<]+</h3><CorpusRowLine id="${c.id}"/></summary>`));
 assert.doesNotMatch(panels,/Notes &amp; download|Notes & download/);
 
-// --- Further resources: years in their own column, one table of provider pages ------------------------------------------
+// --- Further resources: years in their own column (no Start here tag), one table of provider pages ------------------------------------------
 assert.equal((panels.match(/<article className="paper"><span className="paper-year">\d{4}<\/span>/g)||[]).length,6);
-assert.equal((panels.match(/className="paper-tag start">Start here</g)||[]).length,1);
+assert.doesNotMatch(panels,/Start here<\/span>/,'Jens removed the Start here tag');
 assert.match(panels,/<article className="provider-docs">[\s\S]*?<th scope="row">Prompting guides<\/th>[\s\S]*?<th scope="row">Model overviews<\/th>/);
 assert.match(panels,/<p className="tips-thesis">AI annotations are measurements to be evaluated\./);
 
