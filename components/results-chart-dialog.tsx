@@ -4,7 +4,7 @@ import {Dialog,DialogContent,DialogDescription,DialogTitle} from '@/components/u
 import {Button} from '@/components/ui/button';
 import type {ResultsChartDialogProps} from './results-chart';
 import {ChartReview} from './chart-review';
-import {buildUnits,chartFieldList,formatMean,formatNumber,groupableFields,mean,median,mostCommon,periodLengths,scalePoint,settingsSummary,suggestedGroupRule,suggestedPeriodLength,suggestedRowGroup,suggestedRowYear,suggestedScale,type ChartSourceRow,type Field,type GroupRule,type Scale,type Unit} from '@/lib/chart-model';
+import {buildUnits,chartFieldList,formatMean,formatNumber,groupableFields,mean,median,mostCommon,periodLengths,rowNamesGiveYears,scalePoint,settingsSummary,suggestedGroupRule,suggestedPeriodLength,suggestedRowGroup,suggestedRowYear,suggestedScale,type ChartSourceRow,type Field,type GroupRule,type Scale,type Unit} from '@/lib/chart-model';
 import {inkOn,OTHER,REST,restLabel,categoryColors,crowdedDots,distributionCategories,distributionNumbers,distributionScale,downloadPng,downloadSvg,exportFigure,groupsView,runsView,scaleColor,scaleLabel,scalePoints,timeDots,timeShares,type Figure} from '@/lib/chart-figures';
 import './results-chart.css';
 
@@ -123,7 +123,7 @@ function ChartBody({rows,scope,subjectLabel,onInspect,onSaveYears,onSaveGroups}:
    else{figure=distributionCategories(units,o);const top=mostCommon(units.map(u=>u.value));stats=[[noun==='texts'?'Texts':'Subjects',units.length],['Most common (mode)',top.length>28?top.slice(0,27)+'…':top],['Categories',new Set(units.map(u=>u.value)).size]];
     read=`Each bar counts the ${noun} the model put in that category, largest first. Select a bar to read them and the model’s explanations.`;}
   }else if(view==='time'){
-   if(!dated.length)empty=<div className="chart-empty-state"><strong>No years yet</strong><p>{noun==='texts'?'Put the year in each filename, such as 1945_Roosevelt.txt, add a spreadsheet with a year column (Add details from a spreadsheet, under your documents), or type the years in yourself.':'Add a “Year” field to your subjects, or type the years in yourself.'}</p>{onSaveYears&&<Button variant="outline" onClick={()=>setReview('year')}>Enter years</Button>}</div>;
+   if(!dated.length)empty=<div className="chart-empty-state"><strong>No years yet</strong><p>{noun==='texts'?'Put the year in each filename, such as 1945_Roosevelt.txt, add details with a year column (the “details” link under your documents), or type the years in yourself.':'Add a “Year” field to your subjects, or type the years in yourself.'}</p>{onSaveYears&&<Button variant="outline" onClick={()=>setReview('year')}>Enter years</Button>}</div>;
    else{
     const years=dated.map(u=>u.year!),length=periodChoice||suggestedPeriodLength(years);
     if(timeView==='dots'){figure=timeDots(dated,scale,trend,o);read=`Each dot is one ${noun.replace(/s$/,'')}, placed at its year and exact score.${trend?' The line is a smoothed average: it shows the general direction, not a prediction.':''} Select a dot to read the ${noun.replace(/s$/,'')} and the model’s explanation.`;}
@@ -133,7 +133,7 @@ function ChartBody({rows,scope,subjectLabel,onInspect,onSaveYears,onSaveGroups}:
     if(numbers.length&&kind==='scale'){const early=dated.filter(u=>u.year!<=median(years)).map(u=>u.number!),late=dated.filter(u=>u.year!>median(years)).map(u=>u.number!);if(early.length&&late.length)stats.push(['Mean, earlier half',formatMean(mean(early))],['Mean, later half',formatMean(mean(late))]);}
    }
   }else if(view==='groups'){
-   if(groupNames.length<2)empty=<div className="chart-empty-state"><strong>{groupNames.length===1?'Only one group so far':'No groups yet'}</strong><p>{noun==='texts'?`Groups let you compare, for example, women’s and men’s obituaries or two campaigns. The Lab can read groups from your filenames (such as …F.txt and …M.txt) or from a spreadsheet of details (Add details from a spreadsheet, under your documents), or you can type them in.`:'Groups let you compare subjects, for example by author or period. The Lab can read them from one of your subject fields, or you can type them in.'}</p>{onSaveGroups&&<Button variant="outline" onClick={()=>setReview('group')}>Set up groups</Button>}</div>;
+   if(groupNames.length<2)empty=<div className="chart-empty-state"><strong>{groupNames.length===1?'Only one group so far':'No groups yet'}</strong><p>{noun==='texts'?`Groups let you compare, for example, women’s and men’s obituaries or two campaigns. The Lab can read groups from your filenames (such as …F.txt and …M.txt) or from details you add in a spreadsheet (the “details” link under your documents), or you can type them in.`:'Groups let you compare subjects, for example by author or period. The Lab can read them from one of your subject fields, or you can type them in.'}</p>{onSaveGroups&&<Button variant="outline" onClick={()=>setReview('group')}>Set up groups</Button>}</div>;
    else if(kind==='scale'&&!scale)empty=<div className="chart-empty-state"><strong>Groups need a score scale</strong><p>These values are not whole-number scores on a short scale (such as 1 to 7), so the groups cannot be shown as shares of each score. Use “Show as table” on the Distribution tab, or Download Excel, to compare them.</p></div>;
    else{
     figure=groupsView(grouped,groupNames,kind==='scale'?scale:undefined,categories,o);if(categories)legend=categoryLegend;
@@ -160,7 +160,7 @@ function ChartBody({rows,scope,subjectLabel,onInspect,onSaveYears,onSaveGroups}:
  function select(target:EventTarget|null){if(!(target instanceof Element))return;const mark=target.closest('[data-pick]');if(!mark)return;const index=Number(mark.getAttribute('data-pick'));setPicked(current=>current===index?null:index);setMatchPage(0);}
 
  const caption=autoCaption({field,units,kind,scale,view,trend:view==='time'&&timeView==='dots'&&trend,rows:built.rows,noun,period:view==='time'&&timeView==='periods'?periodChoice||(dated.length?suggestedPeriodLength(dated.map(u=>u.year!)):0):0,groups:groupNames,groupBy:from});
- const yearEntries=units.map(unit=>{const row=byId.get(unit.ids[0])!;const year=row.chartYear===null?'':typeof row.chartYear==='number'?String(row.chartYear):String(suggestedRowYear(row)??'');return {unit,initial:year};});
+ const fromName=rowNamesGiveYears(rows),yearEntries=units.map(unit=>{const row=byId.get(unit.ids[0])!;const year=row.chartYear===null?'':typeof row.chartYear==='number'?String(row.chartYear):String(suggestedRowYear(row,fromName)??'');return {unit,initial:year};});
  // Choosing where groups are suggested from fills the table in again, also for texts whose group was saved.
  const suggestGroups=(next:string)=>new Map(units.map(unit=>[unit.key,suggestedRowGroup(byId.get(unit.ids[0])!,(next||undefined) as GroupRule|undefined)??'']));
  const groupEntries=units.map(unit=>{const row=byId.get(unit.ids[0])!;const g=row.chartGroup===null?'':typeof row.chartGroup==='string'?row.chartGroup:suggestedRowGroup(row,rule)??'';return {unit,initial:g};});

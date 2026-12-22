@@ -56,7 +56,7 @@
 .chart-options{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;margin-top:14px;font-size:13px}
 .chart-options>span{font-weight:600}
 .chart-check{display:inline-flex!important;align-items:center;gap:8px;font-weight:400!important;font-size:13px!important;color:#1b2942}
-.chart-check select{min-height:32px!important;padding:4px 8px!important}
+.chart-check select{min-height:32px!important;padding:4px 30px 4px 10px!important}
 
 .chart-stats{display:flex;flex-wrap:wrap;gap:10px 28px;margin:16px 0 0;padding:0}
 .chart-stats div{min-width:0}

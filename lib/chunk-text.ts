@@ -33,7 +33,7 @@ export function splitTextByWords(text:string,wordsPerChunk:number){
 // `earlier` holds the results of earlier runs (research mode); a text with any is never split or merged away.
 // `cells` holds labels and metadata (research mode): chunks inherit their document's, and a whole document is
 // restored only when its chunks still hold the same values, so no label is merged away.
-export type ChunkableDocument = {id:string;name:string;file:File;status:string;history?:import('./workflow-safety').Attempt[];earlier?:any[];cells?:string[]}&Partial<ChunkInfo>;
+export type ChunkableDocument = {id:string;name:string;file:File;status:string;history?:import('./workflow-safety').Attempt[];earlier?:any[];cells?:string[];chartYear?:number|null;chartGroup?:string|null}&Partial<ChunkInfo>;
 
 const cellsKey=(cells?:string[])=>{const values=[...(cells||[])];while(values.length&&!values[values.length-1])values.pop();return JSON.stringify(values);};
 export function restorableSourceIds(docs:ChunkableDocument[]){
@@ -46,15 +46,23 @@ export function restorableSourceIds(docs:ChunkableDocument[]){
  return new Set([...groups].filter(([,pending])=>pending).map(([id])=>id));
 }
 
+// A year or group typed for the chart goes with the text: to its chunks, and back when they all hold the same one.
+export const chartMarks=(doc:ChunkableDocument):Pick<ChunkableDocument,'chartYear'|'chartGroup'>=>({...(doc.chartYear!==undefined?{chartYear:doc.chartYear}:{}),...(doc.chartGroup!==undefined?{chartGroup:doc.chartGroup}:{})});
+function sharedMarks(chunks:ChunkableDocument[]){
+ const same=(key:'chartYear'|'chartGroup')=>chunks.every(chunk=>chunk[key]===chunks[0][key])?chunks[0][key]:undefined;
+ return chartMarks({...chunks[0],chartYear:same('chartYear') as number|null|undefined,chartGroup:same('chartGroup') as string|null|undefined});
+}
+
 // Restore only groups where all remaining chunks are ready and have no results.
 export function restoreWholeDocuments<T extends ChunkableDocument>(docs:T[]):(T|ChunkableDocument)[]{
  const eligible=restorableSourceIds(docs);
- const seen=new Set<string>();
+ const seen=new Set<string>(),chunksOf=new Map<string,T[]>();
+ for(const d of docs){if(!d.sourceId||!eligible.has(d.sourceId))continue;const list=chunksOf.get(d.sourceId);if(list)list.push(d);else chunksOf.set(d.sourceId,[d]);}
  return docs.flatMap(d=>{
   if(!d.sourceId||!eligible.has(d.sourceId))return [d];
   if(seen.has(d.sourceId))return [];
   seen.add(d.sourceId);
-  return [{id:d.sourceId,name:d.sourceName!,file:d.sourceFile!,status:'pending',...(d.cells?.some(Boolean)?{cells:[...d.cells]}:{})}];
+  return [{id:d.sourceId,name:d.sourceName!,file:d.sourceFile!,status:'pending',...(d.cells?.some(Boolean)?{cells:[...d.cells]}:{}),...sharedMarks(chunksOf.get(d.sourceId)!)}];
  });
 }
 

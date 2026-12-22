@@ -48,6 +48,20 @@ function wrap(value:string,max:number){
  if(current)lines.push(current);
  return lines.flatMap(l=>l.length>max?l.match(new RegExp(`.{1,${max}}`,'g'))||[l]:[l]);
 }
+// The width of bold Arial, near enough to keep a name inside its column: wide, narrow, and other letters.
+const boldWidth=(value:string,size:number)=>[...value].reduce((sum,c)=>sum+(/[\u1100-\uffff]/.test(c)&&!/[\u2000-\u206f]/.test(c)?1:/[MWmw@%—…]/.test(c)?.92:/[A-ZÆØÅ&]/.test(c)?.73:/[iljtfrI1.,:;'’|/() -]/.test(c)?.34:.6),0)*size;
+/** A group's name on at most `max` lines of `width`: broken between words, and shortened with “…” when it is longer. */
+export function nameLines(value:string,width:number,size:number,max:number):string[]{
+ const fits=(line:string)=>boldWidth(line,size)<=width,cut=(line:string)=>{const chars=[...line];while(chars.length>1&&!fits(chars.join('').trimEnd()+'…'))chars.pop();return chars.join('').trimEnd()+'…';};
+ const words=value.trim().split(/\s+/),lines:string[]=[];let current='';
+ for(const [i,word] of words.entries()){
+  const next=current?current+' '+word:word;
+  if(!current||fits(next)){current=next;continue;}
+  if(lines.length===max-1){lines.push(cut(words.slice(i-current.split(' ').length).join(' ')));return lines;}
+  lines.push(current);current=word;
+ }
+ lines.push(current);return lines.map(line=>fits(line)?line:cut(line));
+}
 function svgDoc(width:number,height:number,body:string,label:string,interactive:boolean){
  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${Math.ceil(height)}" viewBox="0 0 ${width} ${Math.ceil(height)}" role="${interactive?'group':'img'}" aria-label="${esc(label)}"><g font-family="${FONT}">${body}</g></svg>`;
 }
@@ -231,7 +245,8 @@ export function groupsView(units:Unit[],groups:string[],scale:Scale|undefined,ca
  else for(const p of [0,.25,.5,.75,1])s+=line(barL+p*U,top-6,barL+p*U,top+groups.length*rowH-6,p?GRID:AXIS)+text(barL+p*U,top+groups.length*rowH+10,Math.round(p*100)+'%',{anchor:'middle'});
  groups.forEach((group,gi)=>{
   const members=units.filter(u=>u.group===group),total=members.length,y=top+gi*rowH,h=34;
-  s+=text(labelW,y+h/2,group,{anchor:'end',fill:INK,size:13,weight:700})+text(labelW,y+h/2+15,`${total} ${o.noun}`,{anchor:'end',size:11});
+  const name=nameLines(group,labelW-4,13,3),first=y+h/2-(name.length-1)*6.5;
+  s+=name.map((part,i)=>text(labelW,first+i*13.5,part,{anchor:'end',fill:INK,size:13,weight:700})).join('')+text(labelW,first+(name.length-1)*13.5+15,`${total} ${o.noun}`,{anchor:'end',size:11});
   let x=center;
   if(diverging){const below=members.filter(u=>scalePoint(u.number!)<scaleCenter(scale!)).length,mid=members.filter(u=>scalePoint(u.number!)===scaleCenter(scale!)).length;x=center-(below+mid/2)/Math.max(1,total)*U;}
   for(const key of keys){
@@ -254,7 +269,7 @@ export function groupsView(units:Unit[],groups:string[],scale:Scale|undefined,ca
   groups.forEach((group,gi)=>{
    const values=units.filter(u=>u.group===group).map(u=>u.number!);if(!values.length)return;
    const ci=meanInterval(values),y=t0+gi*rows+17;
-   if(narrow)s+=text(L2-12,y+4,group,{anchor:'end',fill:INK,size:12,weight:700});
+   if(narrow){const name=nameLines(group,L2-16,12,2);s+=name.map((part,i)=>text(L2-12,y+4+(i-(name.length-1)/2)*13,part,{anchor:'end',fill:INK,size:12,weight:700})).join('');}
    if(Number.isFinite(ci.low))s+=line(X(Math.max(scale.min,ci.low)),y,X(Math.min(scale.max,ci.high)),y,INK,2.5)+line(X(Math.max(scale.min,ci.low)),y-6,X(Math.max(scale.min,ci.low)),y+6,INK,2)+line(X(Math.min(scale.max,ci.high)),y-6,X(Math.min(scale.max,ci.high)),y+6,INK,2);
    s+=`<circle cx="${n(X(ci.mean))}" cy="${y}" r="4.5" fill="${INK}" stroke="#fff" stroke-width="2"/>`+text(X(ci.mean),y-11,formatMean(ci.mean),{anchor:'middle',fill:INK,size:12,weight:700});
   });

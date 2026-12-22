@@ -119,7 +119,7 @@ export function geminiModelHint(model:string):string{
  if(model==='gemini-3.6-flash')return 'A previous-generation Flash model, retained for production use and comparisons.';
  if(model==='gemini-3.5-flash-lite')return 'A current, economical starting point for small annotation trials.';
  if(model==='gemini-3.1-flash-lite')return 'A lower-cost Flash-Lite option for simple annotation tasks.';
- if(model==='gemini-3.8-flash')return 'The most recent Flash model, now succeeded by Gemini 4 Hydrogen. Retained for existing studies and comparisons.';
+ if(model==='gemini-3.8-flash')return 'The last Gemini 3 Flash model, since succeeded by Gemini 4 Hydrogen and Gemini Helium. Retained for existing studies and comparisons.';
  if(model==='gemini-3.1-pro-preview')return 'An advanced Pro option for complex tasks, with paid API access; this model is in preview.';
  if(model==='gemini-2.5-flash-lite')return 'The lowest-cost option in this selection. Google limits 2.5 access to accounts that used these models previously. Thinking is off by default.';
  if(model==='gemini-2.5-flash')return 'An older budget option. Google limits 2.5 access to accounts that used these models previously.';

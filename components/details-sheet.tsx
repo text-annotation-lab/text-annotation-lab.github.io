@@ -24,7 +24,7 @@ const some=(names:string[],limit=4)=>names.length<=limit+1?and(names):`${names.s
 // (a corpus's metadata workbook) is read sheet by sheet.
 async function bestSheet(file:File,rows:CellRow[]){
  const first=await parseSpreadsheet(file);
- const scored=(sheet:Sheet)=>{const key=guessKeyColumn(rows,sheet);return {sheet,key,matched:sheet.rows.length?matchRows(rows,sheet.rows.map(row=>row[key]||'')).rowOf.size:0};};
+ const scored=(sheet:Sheet)=>{const key=guessKeyColumn(rows,sheet),match=matchRows(rows,sheet.rows.map(row=>row[key]||''));return {sheet,key,matched:match.rowOf.size,twice:match.ambiguous.map(row=>sheet.rows[row][key])};};
  let best=scored(first);
  for(const name of first.sheets||[]){
   if(name===first.sheetName)continue;
@@ -44,9 +44,10 @@ export function TextDetails({rows,columns,disabled,onApply}:Props){
   if(!file)return;
   setBusy(true);setProblem('');
   try{
-   const {sheet,key,matched}=await bestSheet(file,rows);
+   const {sheet,key,matched,twice}=await bestSheet(file,rows);
    if(!sheet.header.length||!sheet.rows.length)return fail('This spreadsheet has no rows below its first row. Put the column names in the first row and one text per row below it.');
    if(resultsFileColumns(sheet.header).length)return fail('This is a results workbook from the Lab. Add a spreadsheet of details about your texts instead, such as a year or speaker for each file.');
+   if(!matched&&twice.length)return fail(`Nothing was added: each row of “${file.name}” fits two or more of your texts, because they have the same file name (${list(twice)}). Keep one version of each text, for example only the cleaned ones, and add the spreadsheet again.`);
    if(!matched)return fail(`No row of “${file.name}” names one of your texts. One column must hold the file names, such as 1961_Kennedy.txt (with or without .txt).`);
    // Every other column that holds a value becomes a detail; a column of human labels from research mode stays one.
    const roles:Role[]=sheet.header.map((header,i)=>{
@@ -54,6 +55,8 @@ export function TextDetails({rows,columns,disabled,onApply}:Props){
     const at=columnIndex(columns,header);return at>=0&&columns[at].role==='label'?'':'meta';
    });
    const added=sheet.header.filter((_,i)=>roles[i]);
+   const long=sheet.header.filter((header,i)=>i!==key&&!validColumnName(header)&&sheet.rows.some(row=>row[i]?.trim())).map(header=>header.slice(0,40).trimEnd()+'…');
+   if(!added.length&&long.length)return fail(`Nothing was added: a column name can have at most 60 characters. Shorten ${list(long)} in “${file.name}” and add it again.`);
    if(!added.length)return fail(`“${file.name}” holds only the file names. Add columns with details, such as year or speaker, and fill them in.`);
    const result=applySheet(rows,columns,sheet,key,roles);
    if(result.conflicts.length)return fail(`Nothing was added: ${result.conflicts.length===1?'one text is':`${result.conflicts.length.toLocaleString('en-US')} texts are`} listed more than once with different details (${list(result.conflicts)}). Keep one row per text.`);
@@ -63,6 +66,7 @@ export function TextDetails({rows,columns,disabled,onApply}:Props){
     // A corpus's sheet lists every text of the corpus; a few rows that match nothing are more likely typos.
     result.unmatched.length?result.unmatched.length<=10?`${plural(result.unmatched.length,'row')} of the sheet ${result.unmatched.length===1?'names':'name'} no text here: ${list(result.unmatched,10)}.`:`${result.unmatched.length.toLocaleString('en-US')} other rows of the sheet name texts that are not here.`:'',
     result.ambiguous.length?`${plural(result.ambiguous.length,'row')} matched more than one text and ${result.ambiguous.length===1?'was':'were'} skipped: ${list(result.ambiguous)}.`:'',
+    long.length?`Left out, because the column name is longer than 60 characters: ${list(long)}.`:'',
     result.changed?`${plural(result.changed,'earlier value')} replaced.`:'',
    ].filter(Boolean).join(' '));
   }catch(error){fail(error instanceof Error?error.message:'This spreadsheet could not be read.');}

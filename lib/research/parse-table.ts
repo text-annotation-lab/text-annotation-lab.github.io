@@ -61,6 +61,29 @@ function cellText(value:any):string{
  }
  return String(value);
 }
+// Some programs write a valid workbook the reader cannot take: every element with a namespace prefix (<x:workbook>),
+// or a table or drawing under a path it does not follow. When a workbook cannot be read, the prefix, the tables, and
+// the drawings are taken off (only the cells' values are needed), and it is read again.
+const MAIN='http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+async function plainWorkbook(data:ArrayBuffer):Promise<ArrayBuffer>{
+ const zip=await (await import('jszip')).default.loadAsync(data);
+ for(const part of Object.values(zip.files)){
+  if(part.dir||!/^\/?xl\/.*\.xml$/i.test(part.name))continue;
+  // (Only tags are changed: a < in a cell's text is written &lt;.)
+  let xml=await part.async('string');const prefix=new RegExp(`xmlns:([\\w.-]+)\\s*=\\s*["']${MAIN}["']`).exec(xml.slice(0,5000))?.[1];
+  if(prefix&&new RegExp(`<${prefix}:`).test(xml.slice(0,5000)))xml=xml.replace(new RegExp(`(</?)${prefix}:`,'g'),'$1').replace(new RegExp(`xmlns:${prefix}(\\s*=)`),'xmlns$1');
+  if(/^\/?xl\/worksheets\//i.test(part.name))xml=xml.replace(/<tableParts\b[^>]*?(?:\/>|>[\s\S]*?<\/tableParts>)|<(?:drawing|legacyDrawing|legacyDrawingHF|picture)\b[^>]*?(?:\/>|>\s*<\/(?:drawing|legacyDrawing|legacyDrawingHF|picture)>)/g,'');
+  zip.file(part.name,xml);
+ }
+ return zip.generateAsync({type:'arraybuffer'});
+}
+async function loadWorkbook(data:ArrayBuffer){
+ const ExcelJS=(await import('exceljs')).default;
+ const read=async(bytes:ArrayBuffer)=>{const workbook=new ExcelJS.Workbook();await workbook.xlsx.load(bytes);return workbook;};
+ try{return await read(data);}catch{/* read again below */}
+ try{return await read(await plainWorkbook(data));}
+ catch{throw new Error('This Excel workbook could not be read. Open it in Excel, choose File → Save As → Excel Workbook (.xlsx) or CSV UTF-8, then add the saved file.');}
+}
 export const SPREADSHEET_ACCEPT='.csv,.tsv,.txt,.xlsx';
 // sheetName: the worksheet of an Excel workbook to read; by default the first with more than a header row. The
 // result names it and, when several worksheets hold data, lists them, so that another can be chosen.
@@ -68,8 +91,7 @@ export async function parseSpreadsheet(file:File,maxMegabytes=20,sheetName?:stri
  if(file.size>maxMegabytes*1024*1024)throw new Error(`Choose a spreadsheet of up to ${maxMegabytes} MB.`);
  if(/\.xls$/i.test(file.name))throw new Error('Save this workbook as .xlsx or .csv first; the older .xls format cannot be read.');
  if(/\.xlsx$/i.test(file.name)){
-  const ExcelJS=(await import('exceljs')).default,workbook=new ExcelJS.Workbook();
-  await workbook.xlsx.load(await file.arrayBuffer());
+  const workbook=await loadWorkbook(await file.arrayBuffer());
   // (A hidden worksheet is offered only when no visible one holds data.)
   const visible=workbook.worksheets.filter(candidate=>candidate.state!=='hidden'&&candidate.state!=='veryHidden'),pool=visible.some(candidate=>candidate.actualRowCount>1)?visible:workbook.worksheets;
   const withData=pool.filter(candidate=>candidate.actualRowCount>0);

@@ -1,6 +1,6 @@
 import {newId} from './identifier';
 import {extractText} from './extract-text';
-import {splitTextByWords,splitTextBySentences,SENTENCE_SEGMENTER,type ChunkMethod,MAX_CHUNKS,type ChunkableDocument,type ChunkInfo} from './chunk-text';
+import {splitTextByWords,splitTextBySentences,SENTENCE_SEGMENTER,type ChunkMethod,MAX_CHUNKS,chartMarks,type ChunkableDocument,type ChunkInfo} from './chunk-text';
 
 async function textForChunking(file:File){
  if(!/\.pdf$/i.test(file.name))return extractText(file);
@@ -28,7 +28,7 @@ export async function chunkDocuments<T extends ChunkableDocument>(docs:T[],words
    split++;created+=chunks.length;
    chunks.forEach((chunk,index)=>{
     const name=`${doc.name}.chunk-${String(index+1).padStart(3,'0')}-of-${String(chunks.length).padStart(3,'0')}.txt`;
-    result.push({id:newId(),name,file:new File([chunk.text],name,{type:'text/plain;charset=utf-8'}),status:'pending',sourceId:doc.id,sourceName:doc.name,sourceFile:doc.file,chunkIndex:index+1,chunkCount:chunks.length,wordsPerChunk,chunkMethod:method,segmenter:method==='sentences'?SENTENCE_SEGMENTER:undefined,wordStart:chunk.wordStart,wordEnd:chunk.wordEnd,...(doc.cells?.length?{cells:[...doc.cells]}:{})});
+    result.push({id:newId(),name,file:new File([chunk.text],name,{type:'text/plain;charset=utf-8'}),status:'pending',sourceId:doc.id,sourceName:doc.name,sourceFile:doc.file,chunkIndex:index+1,chunkCount:chunks.length,wordsPerChunk,chunkMethod:method,segmenter:method==='sentences'?SENTENCE_SEGMENTER:undefined,wordStart:chunk.wordStart,wordEnd:chunk.wordEnd,...(doc.cells?.length?{cells:[...doc.cells]}:{}),...chartMarks(doc)});
    });
   }catch(error){throw new Error(`${doc.name}: ${error instanceof Error?error.message:'Could not read this document.'} No documents were changed.`);}
  }
