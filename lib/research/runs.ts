@@ -254,8 +254,14 @@ export function runSummaries(docs:Row[],runs:RunRecord[]=[]):RunSummary[]{
 
 // Remove one run's results. A text whose current result goes gets its most
 // recent earlier result back, or becomes ready to annotate.
+// Failed attempts of the run that wait to be sent again, or were sent again in a later run, go too.
 export function deleteRun<T extends Row>(docs:T[],runs:RunRecord[]|undefined,run:number):{docs:T[];runs:RunRecord[]}{
- const next=docs.map(doc=>{
+ const without=<R extends {history?:any[];runNo?:number}>(result:R):R=>{
+  if(!result.history?.some(attempt=>attempt?.runNo===run))return result;
+  const history=result.history.filter(attempt=>attempt?.runNo!==run);return {...result,history:history.length?history:undefined};
+ };
+ const next=docs.map(kept=>{
+  const doc=without(kept.earlier?.length?{...kept,earlier:kept.earlier.map(without)}:kept) as T;
   const earlier=(doc.earlier||[]).filter(e=>e.runNo!==run);
   const current=doc.runNo===run&&(doc.status==='done'||doc.status==='error');
   if(!current&&earlier.length===(doc.earlier||[]).length)return doc;

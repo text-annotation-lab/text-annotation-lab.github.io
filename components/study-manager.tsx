@@ -88,7 +88,7 @@ export function StudyManager({children,compact,duplicates}:{children:(study:Stud
    const json=await encodeStudyBackup(data);
    const url=URL.createObjectURL(new Blob([json],{type:'application/json'}));
    const link=document.createElement('a');
-   link.href=url;link.download=(name.replace(/[^a-z0-9_-]+/gi,'_')||'study')+(canRecover?'-recovery':'')+'.tal-study.json';
+   link.href=url;link.download=(name.normalize('NFC').replace(/[^\p{L}\p{N}_-]+/gu,'_')||'study')+(canRecover?'-recovery':'')+'.tal-study.json';
    link.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
    setMessage(canRecover?'Recovery copy downloaded. You can import it as a separate study.':'Complete working-copy backup downloaded. API keys are excluded.');
   }catch(e){setError(e instanceof Error?e.message:'Backup export failed.');}finally{setBusy(false);}

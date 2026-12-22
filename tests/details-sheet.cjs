@@ -50,7 +50,7 @@ function load(file){
  const buffer=await createResultsWorkbook([done('a.txt',[{heading:'year',value:''},{heading:'Explanation',value:'draft'}]),done('b.txt',[{heading:'year',value:'1999'},{heading:'Explanation',value:'final'}])],{prompt:'P',model:'gpt-6-luna',effort:'medium'});
  const book=new ExcelJS.Workbook();await book.xlsx.load(buffer);const sheetOut=book.getWorksheet('Results'),headers=sheetOut.getRow(1).values.slice(1);
  assert.deepEqual(headers.slice(0,3),['Filename','year','detail_Explanation']);assert(headers.includes('Explanation'));
- assert.equal(sheetOut.getCell(3,2).value,'1999');assert.equal(sheetOut.getCell(2,3).value,'draft');
+ assert.equal(sheetOut.getCell(3,2).value,1999);assert.equal(sheetOut.getCell(2,3).value,'draft');
  // Without details the workbook is as before.
  const plain=new ExcelJS.Workbook();await plain.xlsx.load(await createResultsWorkbook([done('a.txt')],{prompt:'P',model:'gpt-6-luna',effort:'medium'}));
  assert.equal(plain.getWorksheet('Results').getRow(1).values[2],'Score / category');

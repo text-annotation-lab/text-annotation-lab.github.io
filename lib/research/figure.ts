@@ -748,13 +748,6 @@ export function fieldFigure(s: FieldSummary, opts: { widthMm: number; descriptio
     return svg.done(W, y + 2, opts.widthMm, opts.description);
   }
 
-  const labels = s.bins.length <= 13;
-  // (With a percentage axis, its title above it.)
-  const plotTop = labels ? 6 : 16;
-  const plotH = Math.max(100, Math.min(190, W * 0.34));
-  const plotBottom = plotTop + plotH;
-  // (Past 13 columns the shares don't fit on top: a percentage axis on the left instead.)
-  const left = labels ? 4 : 28;
   const vals = s.bins.map((b) => b.value ?? 0);
   const ends = s.kind === 'scale' && s.range ? s.range : null;
   const lo0 = Math.min(...vals, ...(ends ? [ends[0]] : []));
@@ -765,6 +758,16 @@ export function fieldFigure(s: FieldSummary, opts: { widthMm: number; descriptio
   if (!Number.isFinite(step) || step <= 0) step = 1;
   const lo = lo0 - step / 2;
   const hi = hi0 + step / 2;
+  // Shares on top of the columns, unless there are many or two neighbors' would run into each other (1925 and 1926 on
+  // an axis from 1901).
+  const shown = s.bins.filter((b) => b.n).map((b) => ({ v: b.value ?? 0, w: textWidth(pct(b.n, s.n), SMALL) })).sort((a, b) => a.v - b.v);
+  const labels = s.bins.length <= 13 && shown.every((b, i) => !i || ((b.v - shown[i - 1].v) / (hi - lo)) * (W - 8) >= (b.w + shown[i - 1].w) / 2 + 1);
+  // (With a percentage axis, its title above it.)
+  const plotTop = labels ? 6 : 16;
+  const plotH = Math.max(100, Math.min(190, W * 0.34));
+  const plotBottom = plotTop + plotH;
+  // (Past 13 columns, or where they would overlap, the shares don't fit on top: a percentage axis on the left instead.)
+  const left = labels ? 4 : 28;
   const x = (v: number) => left + ((v - lo) / (hi - lo)) * (W - left - 4);
   const slot = (step / (hi - lo)) * (W - left - 4);
   const histogram = s.bins[0]?.from !== undefined;
@@ -793,12 +796,24 @@ export function fieldFigure(s: FieldSummary, opts: { widthMm: number; descriptio
         (_, i, all) => all.length <= 7 || i % 2 === (all.length - 1) % 2,
       )
     : s.bins.filter((b) => !(s.kind === 'scale' && b.extra && !Number.isInteger(b.value))).map((b) => ({ v: b.value ?? 0, label: b.label }));
-  for (const t of ticks) {
+  // (A label at either end kept inside the figure.) Where labels would run into each other, every second, third, … tick
+  // of an even axis has one; on an uneven axis (1901, 1902, 1910), a tick whose label has no room goes without.
+  const placed = ticks.map((t) => {
+    const w = textWidth(t.label, SMALL);
+    return { ...t, w, at: Math.min(W - w / 2, Math.max(w / 2, x(t.v))) };
+  });
+  const clear = (a: { at: number; w: number }, b: { at: number; w: number }) => b.at - a.at >= (a.w + b.w) / 2 + 1;
+  const even = ticks.every((t, i) => i < 2 || Math.abs(t.v - 2 * ticks[i - 1].v + ticks[i - 2].v) < 1e-6);
+  let every = 1;
+  const spaced = (k: number) => placed.filter((_, i) => i % k === 0).every((t, i, all) => !i || clear(all[i - 1], t));
+  while (even && every < placed.length && !spaced(every)) every++;
+  let last: { at: number; w: number } | null = null;
+  placed.forEach((t, i) => {
     svg.line(x(t.v), plotBottom, x(t.v), plotBottom + 2.5, AXIS, 0.5);
-    // (A label at either end kept inside the figure.)
-    const tw = textWidth(t.label, SMALL);
-    svg.text(Math.min(W - tw / 2, Math.max(tw / 2, x(t.v))), plotBottom + 10, t.label, { size: SMALL, fill: MUTED, anchor: 'middle' });
-  }
+    if (even ? i % every : last && !clear(last, t)) return;
+    last = t;
+    svg.text(t.at, plotBottom + 10, t.label, { size: SMALL, fill: MUTED, anchor: 'middle' });
+  });
   let y = plotBottom + 12;
   // The mean (not for 0/1 scales, whose share of 1s is the figure): a marker under the axis, as on the screen (a line
   // through the plot would cross the shares on top of the columns).

@@ -39,8 +39,8 @@ const fmtInt = (n: number) => n.toLocaleString('en-US');
 /** The words for what a study annotates: texts, or subjects (Model knowledge). */
 const words = (unit: string) => ({ one: unit, many: `${unit}s`, Many: `${unit[0].toUpperCase()}${unit.slice(1)}s` });
 type Words = ReturnType<typeof words>;
-/** A name for a file: lower case, words joined by hyphens. */
-const slug = (text: string) => text.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'figure';
+/** A name for a file: lower case, accents dropped (æ, ø, and å as ae, o, and a), words joined by hyphens. */
+const slug = (text: string) => text.toLowerCase().replace(/æ/g, 'ae').replace(/ø/g, 'o').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'figure';
 const errorMessage = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /**

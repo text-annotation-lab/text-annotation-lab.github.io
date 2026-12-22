@@ -58,9 +58,9 @@ export function publicColumns(dataset:Dataset):number[]{
   return !values.length||!values.every(({value,row})=>{const id=docIdOf(dataset,row);return value===String(row.name??'')||value===id||stem(value)===id;});
  });
 }
-// A study's or run's name for a file or folder: lower case, accents dropped, words joined by hyphens, at most 48
-// characters (“Villains: Pilot 2” → villains-pilot-2).
-export const slugName=(name:string)=>name.toLowerCase().normalize('NFKD').replace(/[^\w\s-]/g,'').trim().replace(/[\s_-]+/g,'-').slice(0,48);
+// A study's or run's name for a file or folder: lower case, accents dropped, æ, ø, and å written as in the column
+// names (ae, o, a: slugKey), words joined by hyphens, at most 48 characters (“Villains: Pilot 2” → villains-pilot-2).
+export const slugName=(name:string)=>name.toLowerCase().replace(/æ/g,'ae').replace(/ø/g,'o').replace(/å/g,'a').normalize('NFKD').replace(/[^\w\s-]/g,'').trim().replace(/[\s_-]+/g,'-').slice(0,48);
 // The start of the Export tab's file names (Model knowledge's add -model-knowledge), and the date in them (20261116).
 export const exportStem=(studyName:string|undefined,dataset:{kind:string})=>(slugName(studyName||'')||'study')+(dataset.kind==='knowledge'?'-model-knowledge':'');
 export const dateStamp=(date:Date)=>date.toISOString().slice(0,10).replace(/-/g,'');

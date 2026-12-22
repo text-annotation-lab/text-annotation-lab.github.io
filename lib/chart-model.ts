@@ -4,7 +4,7 @@ import {resultAnswer,type NamedAnswers} from './answer-fields';
 import {explicitAnswerRules} from './answer-validation';
 import {fieldSpec} from './answer-types';
 import {jsonAnswers,jsonKeyOrder,jsonValue} from './json-reply';
-import {chartNumber,suggestedYear,validChartYear} from './results-chart';
+import {chartNumber,namesGiveYears,suggestedYear,validChartYear} from './results-chart';
 
 export type ChartSourceRow=NamedAnswers&{
  id:string;name:string;status:string;score?:string;explanation?:string;
@@ -93,21 +93,29 @@ function unitKeyOf(row:ChartSourceRow,mode:'combined'|'separate'){
  return row.id;
 }
 
-/** A year typed in a subject field or a text's detail such as “Year”, “Published”, or “copyright_year”, if it holds exactly one. */
+// Headings that can hold a text's year, the surest first. When a file was found or added says nothing about the text.
+const YEAR_HEADINGS=[/^year$/i,/^(year|date|published|publication|released?|first published)\b/i,/(?:^|[^\p{L}])(year|date)(?:$|[^\p{L}])/iu];
+const BOOKKEEPING=/(?:^|[^\p{L}])(accessed|retrieved|downloaded|uploaded|added|modified)(?:$|[^\p{L}])/iu;
+/** A year typed in a subject field or a text's detail such as “Year”, “Published”, or “copyright_year”: the first of them that holds exactly one. */
 function fieldYear(row:ChartSourceRow){
- const filled=row.fields?.filter(f=>f.value.trim());
- const field=filled?.find(f=>/^(year|date|published|publication|released?|first published)\b/i.test(f.heading.trim()))||filled?.find(f=>/(?:^|[^\p{L}])(year|date)(?:$|[^\p{L}])/iu.test(f.heading.trim()));
- const years=field?.value.match(/(?<!\d)[1-9]\d{3}(?!\d)/g);
- return years&&new Set(years).size===1?Number(years[0]):undefined;
+ const filled=(row.fields||[]).filter(f=>f.value.trim()&&!BOOKKEEPING.test(f.heading));
+ for(const heading of YEAR_HEADINGS)for(const field of filled){
+  if(!heading.test(field.heading.trim()))continue;
+  const years=new Set(field.value.match(/(?<!\d)[1-9]\d{3}(?!\d)/g));
+  if(years.size===1)return Number([...years][0]);
+ }
+ return undefined;
 }
-export function suggestedRowYear(row:ChartSourceRow){
+/** Whether the filenames of these rows may give years (namesGiveYears), for suggestedRowYear and effectiveYear. */
+export const rowNamesGiveYears=(rows:ChartSourceRow[])=>namesGiveYears(rows.map(row=>row.sourceName||row.name));
+export function suggestedRowYear(row:ChartSourceRow,fromName=true){
  const fromField=fieldYear(row);if(fromField!==undefined)return fromField;
- const guess=suggestedYear(row.sourceName||row.name);return guess?Number(guess):undefined;
+ const guess=fromName?suggestedYear(row.sourceName||row.name):'';return guess?Number(guess):undefined;
 }
-export function effectiveYear(row:ChartSourceRow){
+export function effectiveYear(row:ChartSourceRow,fromName=true){
  if(row.chartYear===null)return undefined;
  if(validChartYear(row.chartYear))return row.chartYear;
- return suggestedRowYear(row);
+ return suggestedRowYear(row,fromName);
 }
 
 /** Groups a set of rows by an explicit group, falling back to a filename rule. */
@@ -163,7 +171,7 @@ export function buildUnits(rows:ChartSourceRow[],field:Field,options:ChartOption
  const abstained=done.filter(row=>fieldValue(row,field).toUpperCase()===ABSTAIN).length;
  const map=new Map<string,ChartSourceRow[]>();
  for(const row of plotted){const key=unitKeyOf(row,options.combine?'combined':'separate'),list=map.get(key);if(list)list.push(row);else map.set(key,[row]);}
- const units:Unit[]=[];
+ const units:Unit[]=[],fromName=rowNamesGiveYears(rows);
  for(const [key,list] of map){
   const values=list.map(row=>fieldValue(row,field)),numbers=values.map(chartNumber);
   const numeric=numbers.every(number=>number!==null);
@@ -180,7 +188,7 @@ export function buildUnits(rows:ChartSourceRow[],field:Field,options:ChartOption
   }
   const first=list[0];
   const name=first.sourceId?(first.sourceName||first.name):list.length>1||first.runNumber===undefined?first.name:first.name+(first.runNumber>1?` · Run ${first.runNumber}`:'');
-  units.push({key,name,ids:list.map(row=>row.id),values,numbers,value,number,year:effectiveYear(first),group:effectiveGroup(first,options.groupRule),explanation:list.length===1?explanationOf(first):''});
+  units.push({key,name,ids:list.map(row=>row.id),values,numbers,value,number,year:effectiveYear(first,fromName),group:effectiveGroup(first,options.groupRule),explanation:list.length===1?explanationOf(first):''});
  }
  const kind=fieldKind(plotted.map(row=>fieldValue(row,field)));
  const combinable=new Set(done.map(row=>unitKeyOf(row,'combined'))).size<done.length;
