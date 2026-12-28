@@ -473,3 +473,9 @@ mark.evidence{color:inherit;background:linear-gradient(transparent 12%,#f2b33d80
 .evidence-note.missing{color:#8a3a2a}
 .evidence-note.missing .evidence-key{background:none;border-bottom:2px dotted #ab4732}
 @media (forced-colors:active){mark.evidence{background:Mark;color:MarkText}.evidence-key{background:Mark}}
+/* Design-systems check (Dec 28): the header shares the page's 28 px edges and 1440 px frame on desktop, so the logo lines up with the tabs and cards. Phones keep their own header padding. */
+@media(min-width:781px){header{padding-left:max(28px,calc((100% - 1440px)/2 + 28px));padding-right:max(28px,calc((100% - 1440px)/2 + 28px))}}
+/* Prompting tips and About are running text: a 760 px card keeps lines near 80 characters. */
+.reading-panel.reading-narrow{max-width:760px}
+/* Small text links keep their look but take clicks in a 24 px tall strip (WCAG 2.2 target size). */
+.prompt-expand,.what-changes{position:relative}.prompt-expand::after,.what-changes::after{content:"";position:absolute;left:0;right:0;top:50%;height:24px;transform:translateY(-50%)}

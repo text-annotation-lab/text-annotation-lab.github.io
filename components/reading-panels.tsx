@@ -41,7 +41,7 @@ export function ReadingPanels({section,research}:{section:string;research?:boole
  },[section,key,Panel,error,attempt]);
  if(!key)return null;
  if(Panel)return <Panel research={research}/>;
- return <TabsContent value={section} className="reading-panel panel"><p role="status">{error||'Loading section…'}</p>{error&&<button type="button" className="textbutton" onClick={()=>{if(isStaleBuild()){window.location.reload();return;}errors.delete(key);setAttempt(value=>value+1);}}>{isStaleBuild()?'Reload page':'Try again'}</button>}</TabsContent>;
+ return <TabsContent value={section} className={'reading-panel panel'+(section==='tips'||section==='about'?' reading-narrow':'')}><p role="status">{error||'Loading section…'}</p>{error&&<button type="button" className="textbutton" onClick={()=>{if(isStaleBuild()){window.location.reload();return;}errors.delete(key);setAttempt(value=>value+1);}}>{isStaleBuild()?'Reload page':'Try again'}</button>}</TabsContent>;
 }
 // Fetch the reading sections once the workspace is idle, so a page left open
 // keeps working after a new version replaces the files it was built from.
