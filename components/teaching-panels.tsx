@@ -72,7 +72,7 @@ export function TeachingPanels(){return <>
       <p className="reading-meta">Prepared from Mikkel Freltoft Krogsholm’s <a href="https://cran.r-project.org/web/packages/billboard/index.html" target="_blank" rel="noreferrer">billboard R package</a>, version 0.1.0. Filtering is documented in the README.<br/>Picture: Wurlitzer jukebox, Smitty’s Jukebox Museum, Pharr, Texas, by Carol M. Highsmith (<a href="https://www.loc.gov/pictures/item/2011633318/" target="_blank" rel="noreferrer">Library of Congress</a>).</p>
     </div></details>
   </TabsContent>
-  <TabsContent value="tips" className="reading-panel panel">
+  <TabsContent value="tips" className="reading-panel panel reading-narrow">
     <h2 id="prompting-tips" tabIndex={-1}>10 tips for prompting text annotation</h2>
     <p>Your prompt works like a small codebook: it tells the model what to look for and how to record its judgment.</p>
     <ol className="teaching-tips">{tips.map((tip,i)=>{const end=tip.indexOf('. ');return <li key={i}><strong>{tip.slice(0,end+1)}</strong>{' '}{tip.slice(end+2)}</li>})}</ol>
