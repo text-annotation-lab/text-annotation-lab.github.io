@@ -140,7 +140,7 @@ export function modelHint(provider:Provider,model:string):string {
   'gpt-6-sol':'A general-purpose reasoning model for detailed annotation and interpretation; standard input/output rates match GPT-6.1 Sol.',
   'gpt-5.6-terra':'An earlier general-purpose model, retained for existing studies. Its output rate is higher than GPT-6 Sol’s.',
   'gpt-5.6-sol':'An earlier reasoning model, retained for existing studies and comparisons with the GPT-6 family.',
-  'gpt-6.2-astra':'OpenAI’s current advanced reasoning model to test on difficult or ambiguous texts, with substantially higher API rates.',
+  'gpt-6.2-astra':'An advanced reasoning model to test on difficult or ambiguous texts, with substantially higher API rates.',
   'gpt-6-astra':'An earlier Astra model, retained for existing studies and comparisons; it costs more than GPT-6.2 Astra.',
   'claude-haiku-5-5':'A current, economical Claude starting point for classification and routine text annotation. Test it on a varied sample first.',
   'claude-haiku-4-5-20251001':'An earlier Haiku model, retained for existing studies and comparisons.',

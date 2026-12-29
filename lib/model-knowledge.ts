@@ -53,7 +53,7 @@ export function repeatKnowledgeItems(items:KnowledgeItem[],selectedId?:string,re
  const selected=selectedId?items.find(item=>item.id===selectedId):undefined;
  const originals=selectedId?(selected?[selected]:[]):Array.from(latest.values());
  const runNumber=Math.max(1,...[...items,...removed].map(item=>item.runNumber||1))+1;
- return originals.map(item=>({id:newId(),subjectId:item.subjectId||item.id,runNumber,name:item.name,fields:item.fields.map(field=>({...field})),status:'pending'}));
+ return originals.map(item=>({id:newId(),subjectId:item.subjectId||item.id,runNumber,name:item.name,fields:item.fields.map(field=>({...field})),...(item.chartYear!==undefined?{chartYear:item.chartYear}:{}),...(item.chartGroup!==undefined?{chartGroup:item.chartGroup}:{}),status:'pending'}));
 }
 
 // CSV/TSV parser: quoted delimiters, escaped quotes, and multiline fields are preserved.

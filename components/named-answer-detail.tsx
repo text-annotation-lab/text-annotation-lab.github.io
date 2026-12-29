@@ -5,7 +5,7 @@ import {QuotedText} from '@/components/quote-evidence';
 export function NamedAnswerDetail({row}:{row:NamedAnswers}){return row.answerFields?.length?<dl className="knowledge-fields">{row.answerFields.map(name=><div key={name}><dt>{name}</dt><dd>{(value=>value&&isWrittenAnswer(row,name)?<ReplyText text={value}/>:answerLabel(value)||'—')(resultAnswer(row,name))}</dd></div>)}</dl>:null;}
 export function collectedAnswers(result:any,names:string[]=[]):NamedAnswers{if(result.error)return {answerFields:names,answers:Object.fromEntries(Object.entries(result.answers||{}).filter(([key,value])=>/^f\d+$/.test(key)&&typeof value==='string')) as Record<string,string>};return {answerFields:names,answers:answerValues(result,names)};}
 
-function Line({text}:{text:string}){return <>{inlineParts(text).map((p,i)=>{let node:ReactNode=p.code?<code>{p.text}</code>:p.text;if(p.italic)node=<em>{node}</em>;if(p.bold)node=<strong>{node}</strong>;return <span key={i}>{node}</span>;})}</>;}
+function Line({text}:{text:string}){return <>{inlineParts(text).map((p,i)=>{let node:ReactNode=p.code?<code>{p.text}</code>:<QuotedText>{p.text}</QuotedText>;if(p.italic)node=<em>{node}</em>;if(p.bold)node=<strong>{node}</strong>;return <span key={i}>{node}</span>;})}</>;}
 
 /** A written reply laid out (headings, bold, lists), with the reply exactly as received one click away. */
 export function ReplyText({text}:{text:string}){

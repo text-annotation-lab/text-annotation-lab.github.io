@@ -3,7 +3,7 @@ import {createContext,useContext,useEffect,useMemo,useState,type ReactNode} from
 import {cachedSourcePreview} from '@/lib/source-preview';
 import {checkQuotes,compact,evidenceSummary,quotedPassages,type CheckedPassage,type Range} from '@/lib/quote-evidence';
 
-type Evidence={checked:Map<string,CheckedPassage[]>;ranges:Range[];summary:ReturnType<typeof evidenceSummary>;reveal:number;show:()=>void};
+type Evidence={check:(text:string)=>CheckedPassage[];ranges:Range[];summary:ReturnType<typeof evidenceSummary>;reveal:number;show:()=>void};
 const EvidenceContext=createContext<Evidence|null>(null);
 
 /** Checks the quoted passages of the selected text's explanation and answers against its source file. */
@@ -17,7 +17,7 @@ export function EvidenceProvider({file,texts,children}:{file:File;texts:string[]
   const checked=new Map<string,CheckedPassage[]>();
   for(const text of key.split('\u0000'))if(!checked.has(text))checked.set(text,checkQuotes(text,compacted));
   const passages=[...checked.values()].flat(),ranges=passages.flatMap(p=>p.ranges||[]).sort((a,b)=>a[0]-b[0]);
-  return {checked,ranges,summary:evidenceSummary(passages,{truncated:source.truncated,pdf:/\.pdf$/i.test(file.name)}),reveal,show:()=>setReveal(n=>n+1)};
+  return {check:text=>checked.get(text)??checkQuotes(text,compacted),ranges,summary:evidenceSummary(passages,{truncated:source.truncated,pdf:/\.pdf$/i.test(file.name)}),reveal,show:()=>setReveal(n=>n+1)};
  },[source,compacted,key,file,reveal]);
  return <EvidenceContext.Provider value={value}>{children}</EvidenceContext.Provider>;
 }
@@ -26,7 +26,7 @@ export function useEvidence(){return useContext(EvidenceContext);}
 
 /** A text with each quoted passage marked: highlighted when it is in the source, underlined when it is not. */
 export function QuotedText({children:text}:{children:string}){
- const passages=useEvidence()?.checked.get(text);
+ const passages=useEvidence()?.check(text);
  if(!passages?.length)return <>{text}</>;
  const parts:ReactNode[]=[];let at=0;
  passages.forEach((p,i)=>{
