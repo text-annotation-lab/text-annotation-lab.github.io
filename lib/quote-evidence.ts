@@ -22,13 +22,17 @@ export function compact(text:string){
  return {text:chars.join(''),map};
 }
 
-/** Passages of four words or more between double quotation marks (curly or straight). */
+// English “…” and straight "…", and the Danish and other European styles: „…“ or „…”, »…«, «…», and ”…” (the same
+// mark at both ends, which opens only at the start of a word, so a closing mark is never read as an opening one).
+const QUOTED=/“([^“”]+)”|"([^"]+)"|„([^„“”]+)[“”]|»([^«»]+)«|«([^«»]+)»|(?<![^\s([/—–-])”(?=\S)([^“”]*[^\s“”])”/g;
+
+/** Passages of four words or more between double quotation marks. */
 export function quotedPassages(text:string):QuotedPassage[]{
  const found:QuotedPassage[]=[];
- for(const m of text.matchAll(/“([^“”]+)”|"([^"]+)"/g)){
-  const quote=(m[1]??m[2]).trim(),start=m.index!+m[0].indexOf(m[1]??m[2]);
+ for(const m of text.matchAll(QUOTED)){
+  const inside=m.slice(1).find(part=>part!==undefined)!,quote=inside.trim(),start=m.index!+1;
   if(quote.split(/\s+/).filter(word=>ALNUM.test(word)).length<MIN_WORDS||compact(quote).text.length<MIN_CHARS)continue;
-  found.push({start,end:start+(m[1]??m[2]).length,quote});
+  found.push({start,end:start+inside.length,quote});
  }
  return found;
 }

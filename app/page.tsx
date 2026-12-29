@@ -8,7 +8,7 @@ import {ProviderKeyStatus,useProviderKeyCheck} from '@/components/provider-key-s
 import {SourceTextPreview} from '@/components/source-text-preview';
 import {EvidenceNote,EvidenceProvider,QuotedText} from '@/components/quote-evidence';
 import {NamedAnswerDetail,ReplyPreview,collectedAnswers} from '@/components/named-answer-detail';
-import {hasMarkdown,isWrittenAnswer} from '@/lib/reply-text';
+import {hasMarkdown,isWrittenAnswer,replyPreview} from '@/lib/reply-text';
 import {SavedPrompts} from '@/components/saved-prompts';
 import {ExpandPrompt} from '@/components/prompt-editor';
 import {reviewStoredAnswer,annotationValidationError} from '@/lib/answer-validation';
@@ -82,8 +82,9 @@ const SAVE_FAILED='Could not save in this browser. Keep this page open and downl
 const BRAND=<div className="brand"><img className="brand-icon" src="/favicon.svg?v=58" width="40" height="40" alt=""/><div className="brandtext"><h1 className="brand-name">Text Annotation Lab</h1><small>Department of English &amp; American Studies Center Aarhus · Aarhus University</small></div></div>;
 const FOOTER=<footer><div><strong>Text Annotation Lab</strong><span>Developed for teaching and research in the <a href="https://cc.au.dk/en/english" target="_blank" rel="noreferrer">Department of English</a> at Aarhus University. Open to anyone who finds it useful.</span><AuCookieLink/></div><div className="attribution"><span>Created by</span><strong>Jens Kjeldgaard-Christiansen</strong><span>Methodological advisor: <a href="https://edgardubourg.fr/" target="_blank" rel="noreferrer">Edgar Dubourg</a></span></div></footer>;
 
-// The texts whose quoted passages are checked against the source: the explanation and the written answers shown as plain text.
-function evidenceTexts(row:NamedAnswers&{explanation?:string}){return [row.explanation||'',...(row.answerFields||[]).map(name=>isWrittenAnswer(row,name)?resultAnswer(row,name)||'':'').filter(text=>!hasMarkdown(text))].filter(Boolean);}
+// The texts whose quoted passages are checked against the source: the explanation and the written
+// answers, without their Markdown symbols where they have any.
+function evidenceTexts(row:NamedAnswers&{explanation?:string}){const answers=(row.answerFields||[]).map(name=>isWrittenAnswer(row,name)?resultAnswer(row,name)||'':'');return [...new Set([row.explanation||'',...answers].filter(Boolean).map(text=>hasMarkdown(text)?replyPreview(text):text))];}
 export default function Home(){
  useEffect(()=>{
   if(window.parent===window)return;

@@ -29,7 +29,7 @@ export const PRICES:Record<string,Price>={
  'google/gemini-4-hydrogen':or(1.5,7.5,.05),
  'google/gemini-4-neon':{...or(3,15,.05),note:'OpenRouter catalog rates checked December 6, 2026. Routing and price changes can affect actual usage.'},
  // Google doubles Gemini 4 Carbon's price on December 1, 2026. OpenRouter lists Google's own price for it, so the
- // same change is assumed here (not yet announced by OpenRouter; to be checked against its catalog that day).
+ // same change applies here (confirmed in its catalog, December 29, 2026).
  'google/gemini-4-carbon':{...or(2,10,.05),changes:[{from:'2026-12-01',input:4,output:20}]},
  'google/gemini-3.8-flash':or(.825,4.125,.1),
  'anthropic/claude-sonnet-5.6':{...or(2,10,.05),tokenMultiplier:1.3,note:'OpenRouter catalog rates checked December 22, 2026. Routing and price changes can affect actual usage.'},
@@ -37,7 +37,7 @@ export const PRICES:Record<string,Price>={
  'anthropic/claude-opus-5.6':{...or(4,20,.05),tokenMultiplier:1.3,note:'OpenRouter catalog rates checked December 22, 2026. Routing and price changes can affect actual usage.'},
  'anthropic/claude-fable-5.2':{...or(8,40,.025),tokenMultiplier:1.3},
  'gpt-6-luna':oa(.1,.5,.1),'gpt-6.1-terra':oa(1,5,.05),'gpt-6.2-sol':oa(2,10,.05),'gpt-6.1-sol':oa(2,10,.05),'gpt-6-sol':oa(2,10,.1),'gpt-6.2-astra':oa(8,40,.05),'gpt-6-astra':oa(10,50,.1),
- 'gpt-5.6-luna':oa(.2,1.2,.1),'gpt-5.6-terra':oa(2,12,.1),'gpt-5.6-sol':{...oa(4,20,.1),note:'GPT-5.6 Sol promotional rates are available until November 30, 2026.'},
+ 'gpt-5.6-luna':oa(.2,1.2,.1),'gpt-5.6-terra':oa(2,12,.1),'gpt-5.6-sol':{...oa(4,20,.1),note:'GPT-5.6 Sol promotional rates are available until November 30, 2026.',changes:[{from:'2026-12-01',input:5,output:30,longInput:10,longOutput:45,note:undefined}]},
  'claude-haiku-5-5':{...cl(.1,.5),threshold:100000,longInput:.5,longOutput:2.5},
  'claude-haiku-4-5':{...cl(1,5),tokenMultiplier:1},
  // Claude Sonnet 5.6 and Opus 5.6: Anthropic's pricing page, checked December 22, 2026.
